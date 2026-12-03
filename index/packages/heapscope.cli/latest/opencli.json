@@ -2,8 +2,8 @@
   "opencli": "0.1-draft",
   "info": {
     "title": "heapscope-cli",
-    "version": "4.2.1",
-    "description": "HeapScope's command line: capture (Windows and Linux; macOS untested) and analyze .NET memory dumps and gcdumps, from heap summaries to retention paths and leak detectors."
+    "version": "4.13.0",
+    "description": "HeapScope's command line: capture (Windows and Linux; macOS built and checked on Linux, awaiting validation on a Mac) and analyze .NET memory dumps and gcdumps, from heap summaries to retention paths and leak detectors."
   },
   "x-inspectra": {
     "artifactSource": "startup-hook",
@@ -15,7 +15,7 @@
       "patchTarget": "Parse-postfix ()"
     },
     "cliFramework": "System.CommandLine",
-    "cliParsedDescription": "HeapScope 4.2.1: .NET memory profiler command line"
+    "cliParsedDescription": "HeapScope 4.13.0: .NET memory profiler command line"
   },
   "options": [
     {
@@ -459,7 +459,7 @@
           "name": "--sort",
           "recursive": false,
           "hidden": false,
-          "description": "Sort column, descending: bytes-delta, count-delta, bytes, count, baseline-bytes, baseline-count, name, new, dead, retained-delta, gen2-delta. [default: bytes-delta]",
+          "description": "Sort column, descending: bytes-delta, count-delta, bytes, count, baseline-bytes, baseline-count, name, new, dead, retained-delta, gen2-delta, allocated. [default: bytes-delta]",
           "arguments": [
             {
               "name": "SORT",
@@ -544,7 +544,7 @@
           "name": "--match-objects",
           "recursive": false,
           "hidden": false,
-          "description": "Add New and Dead objects per row, matched by address and type: only for two dumps of one process (sprint 3.3). An object moved by a compacting GC counts as dead and new. [default: False]",
+          "description": "Add New and Dead objects per row, matched by address and type: only for two dumps of one process. An object moved by a compacting GC counts as dead and new. [default: False]",
           "arguments": [
             {
               "name": "MATCH_OBJECTS",
@@ -565,6 +565,23 @@
           "arguments": [
             {
               "name": "RETAINED",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--allocated",
+          "recursive": false,
+          "hidden": false,
+          "description": "Add what was allocated of each row between the two snapshots, what was collected since included: estimated from the allocation trace of the monitoring run (the app's Live page, Record allocations) during which both were captured. An empty cell means no sample. [default: False]",
+          "arguments": [
+            {
+              "name": "ALLOCATED",
               "required": false,
               "arity": {
                 "minimum": 0,
@@ -1534,7 +1551,7 @@
           "name": "--unreachable",
           "recursive": false,
           "hidden": false,
-          "description": "The objects no root reaches: garbage the full dump still holds; objects waiting for their finalizer are not in it (sprint 3.5; full dumps with a complete graph). [default: False]",
+          "description": "The objects no root reaches: garbage the full dump still holds; objects waiting for their finalizer are not in it (full dumps with a complete graph). [default: False]",
           "arguments": [
             {
               "name": "UNREACHABLE",
@@ -1619,7 +1636,7 @@
           "name": "--compared-with",
           "recursive": false,
           "hidden": false,
-          "description": "Another dump of the same process: with --change, the set's new, dead or survived objects matched by address (sprint 3.3). Dead objects are in the earlier dump, so give the earlier dump as the snapshot and the later one here.",
+          "description": "Another dump of the same process: with --change, the set's new, dead or survived objects matched by address. Dead objects are in the earlier dump, so give the earlier dump as the snapshot and the later one here.",
           "arguments": [
             {
               "name": "COMPARED_WITH",
@@ -1773,7 +1790,7 @@
           "name": "--baseline",
           "recursive": false,
           "hidden": false,
-          "description": "An earlier dump of the same process: the leak detectors that measure growth (growing-static-collections) compare with it (sprint 2.6).",
+          "description": "An earlier dump of the same process: the leak detectors that measure growth (growing-static-collections) compare with it.",
           "arguments": [
             {
               "name": "BASELINE",
@@ -2416,10 +2433,44 @@
           ]
         },
         {
+          "name": "--saved-dac-folder",
+          "recursive": false,
+          "hidden": false,
+          "description": "Save the folder on this computer searched for a dump's DAC when its runtime is not installed here, or none to clear it. The app and the command line follow it; --dac-folder overrides it for one run.",
+          "arguments": [
+            {
+              "name": "SAVED_DAC_FOLDER",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--symbol-server",
+          "recursive": false,
+          "hidden": false,
+          "description": "Download a missing DAC from Microsoft's symbol server (on, with --yes) or never (off, the default). A download sends the name, time stamp and size of each module it asks for (the runtime's, and any whose image the dump lacks), never dump contents. The app and the command line follow it.",
+          "arguments": [
+            {
+              "name": "SYMBOL_SERVER",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
           "name": "--yes",
           "recursive": false,
           "hidden": false,
-          "description": "Confirm turning on --dump-values-in-logs; without it, the command says what it would do and changes nothing. [default: False]",
+          "description": "Confirm turning on --dump-values-in-logs or --symbol-server; without it, the command says what it would do and changes nothing. [default: False]",
           "arguments": [
             {
               "name": "YES",

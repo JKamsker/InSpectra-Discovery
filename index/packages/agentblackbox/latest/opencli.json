@@ -2,13 +2,13 @@
   "opencli": "0.1-draft",
   "info": {
     "title": "bbx",
-    "version": "0.3.0",
+    "version": "0.4.0",
     "description": "A flight recorder for AI coding agents. Records what Claude Code does into a hash-chained log and produces incident reports and line-level provenance."
   },
   "x-inspectra": {
     "artifactSource": "crawled-from-help",
     "generator": "InSpectra.Gen",
-    "helpDocumentCount": 12,
+    "helpDocumentCount": 15,
     "cliParsedDescription": "bbx - a flight recorder for AI coding agents."
   },
   "commands": [
@@ -95,13 +95,80 @@
     {
       "name": "check",
       "hidden": false,
-      "description": "CI gate: check AI-written code against traceability and test rules. Exit code 1 on failure.",
+      "description": "CI gate: requirement IDs, fresh test evidence and recorded changes, by the rules in config.json. Exit code 0 passed, 1 a rule failed, 2 usage error.",
       "options": [
+        {
+          "name": "--base",
+          "recursive": false,
+          "hidden": false,
+          "description": "Check what changed since the merge base with this ref (e.g. origin/main). Needs full git history. Default: every recorded session.",
+          "arguments": [
+            {
+              "name": "BASE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--head",
+          "recursive": false,
+          "hidden": false,
+          "description": "The end of the range. Default: HEAD. [default: HEAD]",
+          "arguments": [
+            {
+              "name": "HEAD",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--format",
+          "recursive": false,
+          "hidden": false,
+          "description": "text (default), md (for a pull request) or json (schema 1, for tools). [default: text]",
+          "arguments": [
+            {
+              "name": "FORMAT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--output",
+          "recursive": false,
+          "hidden": false,
+          "description": "Write to this file instead of stdout.",
+          "aliases": [
+            "-o"
+          ],
+          "arguments": [
+            {
+              "name": "OUTPUT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
         {
           "name": "--require-trace",
           "recursive": false,
           "hidden": false,
-          "description": "Regex for requirement IDs (e.g. \"REQ-\\d+\"). Every AI line must come from a session whose prompts, up to that edit, contain one.",
+          "description": "Legacy (0.2-0.3): requirement ID regex; makes the requirement rule fail.",
           "arguments": [
             {
               "name": "REQUIRE_TRACE",
@@ -117,16 +184,100 @@
           "name": "--require-tests",
           "recursive": false,
           "hidden": false,
-          "description": "Every session that changed source with AI code must have run tests or changed a test file."
+          "description": "Legacy (0.2-0.3): makes the tests rule fail."
+        },
+        {
+          "name": "--help",
+          "recursive": false,
+          "hidden": false,
+          "description": "Show help and usage information",
+          "aliases": [
+            "-?",
+            "-h"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "export",
+      "hidden": false,
+      "description": "Export recorded AI edits in another format. agent-trace: an Agent Trace record with the lines bbx attributes to the agent.",
+      "options": [
+        {
+          "name": "--format",
+          "recursive": false,
+          "hidden": false,
+          "description": "agent-trace (https://agent-trace.dev).",
+          "arguments": [
+            {
+              "name": "FORMAT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--session",
+          "recursive": false,
+          "hidden": false,
+          "description": "Only lines from this session (id or prefix).",
+          "arguments": [
+            {
+              "name": "SESSION",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
         },
         {
           "name": "--base",
           "recursive": false,
           "hidden": false,
-          "description": "Only check lines added since the merge base with this ref (e.g. origin/main). Needs full git history.",
+          "description": "Only files changed since the merge base with this ref.",
           "arguments": [
             {
               "name": "BASE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--head",
+          "recursive": false,
+          "hidden": false,
+          "description": "The end of the range and the revision recorded in the trace. Default: HEAD.",
+          "arguments": [
+            {
+              "name": "HEAD",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--output",
+          "recursive": false,
+          "hidden": false,
+          "description": "Write to this file instead of stdout.",
+          "aliases": [
+            "-o"
+          ],
+          "arguments": [
+            {
+              "name": "OUTPUT",
               "required": true,
               "arity": {
                 "minimum": 1,
@@ -366,6 +517,90 @@
       ]
     },
     {
+      "name": "rtm",
+      "hidden": false,
+      "description": "Requirements traceability matrix: each requirement ID with its sessions, files, test evidence, status and commits.",
+      "options": [
+        {
+          "name": "--base",
+          "recursive": false,
+          "hidden": false,
+          "description": "Changes since the merge base with this ref. Default: every recorded session.",
+          "arguments": [
+            {
+              "name": "BASE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--head",
+          "recursive": false,
+          "hidden": false,
+          "description": "The end of the range. Default: HEAD. [default: HEAD]",
+          "arguments": [
+            {
+              "name": "HEAD",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--format",
+          "recursive": false,
+          "hidden": false,
+          "description": "md (default), csv (opens in Excel) or json. [default: md]",
+          "arguments": [
+            {
+              "name": "FORMAT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--output",
+          "recursive": false,
+          "hidden": false,
+          "description": "Write to this file instead of stdout.",
+          "aliases": [
+            "-o"
+          ],
+          "arguments": [
+            {
+              "name": "OUTPUT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--help",
+          "recursive": false,
+          "hidden": false,
+          "description": "Show help and usage information",
+          "aliases": [
+            "-?",
+            "-h"
+          ]
+        }
+      ]
+    },
+    {
       "name": "sessions",
       "hidden": false,
       "description": "List recorded sessions.",
@@ -379,6 +614,35 @@
             "-?",
             "-h"
           ]
+        }
+      ]
+    },
+    {
+      "name": "summarize",
+      "hidden": false,
+      "description": "Write evidence summaries (.blackbox/summaries/<session>.json, no prompt text) for CI. Default: every session.",
+      "options": [
+        {
+          "name": "--help",
+          "recursive": false,
+          "hidden": false,
+          "description": "Show help and usage information",
+          "aliases": [
+            "-?",
+            "-h"
+          ]
+        }
+      ],
+      "arguments": [
+        {
+          "name": "SESSION",
+          "required": false,
+          "hidden": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          },
+          "description": "Session id or prefix. Default: latest."
         }
       ]
     },
@@ -416,6 +680,12 @@
       "hidden": false,
       "description": "Recompute the hash chain of every session and check the chain heads anchored in git commits. Exit code 1 on any mismatch.",
       "options": [
+        {
+          "name": "--summary",
+          "recursive": false,
+          "hidden": false,
+          "description": "Also check that each evidence summary matches its session log."
+        },
         {
           "name": "--help",
           "recursive": false,
