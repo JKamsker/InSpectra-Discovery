@@ -2,13 +2,13 @@
   "opencli": "0.1-draft",
   "info": {
     "title": "judy: search relevance judgements, metrics and LLM judging",
-    "version": "0.2.0",
+    "version": "0.4.0",
     "description": "Run judged queries against a search target, score them (nDCG, MRR, ERR, Success@k), compare a baseline with a candidate, and label unjudged results with an LLM."
   },
   "x-inspectra": {
     "artifactSource": "crawled-from-help",
     "generator": "InSpectra.Gen",
-    "helpDocumentCount": 9,
+    "helpDocumentCount": 10,
     "cliParsedTitle": "judy"
   },
   "commands": [
@@ -143,6 +143,54 @@
           "recursive": false,
           "hidden": false,
           "description": "Leave out the plain-words reading that follows the numbers."
+        },
+        {
+          "name": "--tag",
+          "recursive": false,
+          "hidden": false,
+          "description": "[repeatable] Only run queries with this tag on a side that runs now (repeatable; !tag leaves them out). [default: null]",
+          "arguments": [
+            {
+              "name": "VALUES",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--query",
+          "recursive": false,
+          "hidden": false,
+          "description": "[repeatable] Only run these query ids on a side that runs now (repeatable). [default: null]",
+          "arguments": [
+            {
+              "name": "VALUES",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--failed",
+          "recursive": false,
+          "hidden": false,
+          "description": "Only run the queries that failed in this results file on a side that runs now. [default: null]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
         }
       ],
       "arguments": [
@@ -363,6 +411,206 @@
       ]
     },
     {
+      "name": "grade",
+      "hidden": false,
+      "description": "Check the answers a system recorded for a judgement set. Two\nchecks need no model: the share of each query's relevant documents\nthat was in the context sent to the model (recall), and whether\nevery cited document was in the context (citations). An LLM grader\nchecks each must_include fact (facts), each must_not claim (clean)\nand the declining of a query with answerable: false (abstain). It\nsees only the answer and one fact or claim, or the question and\nthe answer, never the context, the ranks or the scores. Verdicts\nare cached in {set}.grades.yaml and an answer that did not change\nis not graded again. Writes {set}.{target}.grade.results.yaml.\nExit 1 when a gate on an answer metric is breached, 3 when an\nanswer is missing, generation failed or a grading call failed.\nGates on ranking metrics are not checked here.",
+      "options": [
+        {
+          "name": "--help",
+          "recursive": false,
+          "hidden": false,
+          "description": "Show help.",
+          "aliases": [
+            "-h"
+          ]
+        },
+        {
+          "name": "--answers",
+          "recursive": false,
+          "hidden": false,
+          "description": "The answers file, {set}.{target}.answers.yaml. Optional when exactly one sits beside the set. [default: null]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--config",
+          "recursive": false,
+          "hidden": false,
+          "description": "The configuration file, for docs.normalize and the grader. Defaults to judy.yaml in the current folder when it exists. [default: null]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--output",
+          "recursive": false,
+          "hidden": false,
+          "description": "The folder for the results file. Defaults to the set's folder. [default: null]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--format",
+          "recursive": false,
+          "hidden": false,
+          "description": "text (the default), md or json. [default: text]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--tag",
+          "recursive": false,
+          "hidden": false,
+          "description": "[repeatable] Only grade queries with this tag (repeatable; !tag leaves them out). Also words:1, words:2 and words:3+. A filtered run writes {set}.{target}.partial.grade.results.yaml and checks no gates. [default: null]",
+          "arguments": [
+            {
+              "name": "VALUES",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--query",
+          "recursive": false,
+          "hidden": false,
+          "description": "[repeatable] Only grade these query ids (repeatable). [default: null]",
+          "arguments": [
+            {
+              "name": "VALUES",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--no-llm",
+          "recursive": false,
+          "hidden": false,
+          "description": "Compute only the checks that need no model. No model call, and no gates on facts, clean or abstain."
+        },
+        {
+          "name": "--dry-run",
+          "recursive": false,
+          "hidden": false,
+          "description": "Say how many facts, claims and questions need a grade and how many calls that takes, and send nothing."
+        },
+        {
+          "name": "--max-calls",
+          "recursive": false,
+          "hidden": false,
+          "description": "The most model calls to make. [default: 200]",
+          "arguments": [
+            {
+              "name": "INT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--provider",
+          "recursive": false,
+          "hidden": false,
+          "description": "anthropic, openai or eis, overriding the grade: section (or judge:) of the configuration. [default: null]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--model",
+          "recursive": false,
+          "hidden": false,
+          "description": "The grader model, overriding the configuration. Use a model other than the one that wrote the answers. [default: null]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--concurrency",
+          "recursive": false,
+          "hidden": false,
+          "description": "How many queries are graded at once (at most 4). [default: 4]",
+          "arguments": [
+            {
+              "name": "INT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        }
+      ],
+      "arguments": [
+        {
+          "name": "SET",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          },
+          "description": "The judgement set, *.judgements.yaml."
+        }
+      ]
+    },
+    {
       "name": "judge",
       "hidden": false,
       "description": "Have the LLM label the unjudged documents a target returns, and\nrecord them in {set}.llm.yaml. The model sees the query, the\nintent and the document text, never the search request, scores or\nranks.",
@@ -470,6 +718,54 @@
           "arguments": [
             {
               "name": "INT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--tag",
+          "recursive": false,
+          "hidden": false,
+          "description": "[repeatable] Only judge queries with this tag (repeatable; !tag leaves them out). [default: null]",
+          "arguments": [
+            {
+              "name": "VALUES",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--query",
+          "recursive": false,
+          "hidden": false,
+          "description": "[repeatable] Only judge these query ids (repeatable). [default: null]",
+          "arguments": [
+            {
+              "name": "VALUES",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--failed",
+          "recursive": false,
+          "hidden": false,
+          "description": "Only judge the queries that failed in this results file. [default: null]",
+          "arguments": [
+            {
+              "name": "STRING",
               "required": true,
               "arity": {
                 "minimum": 1,
@@ -641,7 +937,7 @@
     {
       "name": "review",
       "hidden": false,
-      "description": "Review LLM labels one by one: approve (it then counts as a human\nrating), reject (it is ignored and not asked again) or skip.",
+      "description": "Review LLM labels and grades one by one. Approve a label (it then\ncounts as a human rating), reject it (it is ignored and not asked\nagain) or skip it. Approve a grade, or override it with the other\nverdict; neither is graded again.",
       "options": [
         {
           "name": "--help",
@@ -797,6 +1093,54 @@
           "recursive": false,
           "hidden": false,
           "description": "Leave out the plain-words reading that follows the numbers."
+        },
+        {
+          "name": "--tag",
+          "recursive": false,
+          "hidden": false,
+          "description": "[repeatable] Only run queries with this tag (repeatable; !tag leaves them out). Also words:1, words:2 and words:3+. A filtered run writes {set}.{target}.partial.results.yaml and checks no gates. [default: null]",
+          "arguments": [
+            {
+              "name": "VALUES",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--query",
+          "recursive": false,
+          "hidden": false,
+          "description": "[repeatable] Only run these query ids (repeatable). [default: null]",
+          "arguments": [
+            {
+              "name": "VALUES",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--failed",
+          "recursive": false,
+          "hidden": false,
+          "description": "Only run the queries that failed in this results file: an error, a missed required rank, or no relevant result. [default: null]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
         }
       ],
       "arguments": [
