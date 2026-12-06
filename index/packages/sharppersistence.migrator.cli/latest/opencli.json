@@ -2,13 +2,13 @@
   "opencli": "0.1-draft",
   "info": {
     "title": "SharpPersistence.Migrator.Cli",
-    "version": "1.1.3",
+    "version": "1.2.2",
     "description": "CLI tool (db-migrator) for SharpPersistence.Migrator schema diffing, idempotent SQL migration generation, drift verification, and execution."
   },
   "x-inspectra": {
     "artifactSource": "crawled-from-help",
     "generator": "InSpectra.Gen",
-    "helpDocumentCount": 19,
+    "helpDocumentCount": 21,
     "cliFramework": "Spectre.Console.Cli",
     "cliParsedTitle": "db-migrator"
   },
@@ -16,7 +16,7 @@
     {
       "name": "adapt",
       "hidden": false,
-      "description": "Compare the live database against compiled entity registries (DB as source of\ntruth) and report alignment suggestions and unmapped schema tables",
+      "description": "Compare the live database against compiled entity registries (DB as source of\ntruth) and report alignment suggestions",
       "options": [
         {
           "name": "--help",
@@ -91,7 +91,7 @@
     {
       "name": "annotate-entities",
       "hidden": false,
-      "description": "Annotate entity classes in a directory with a SharpPersistence entity marker\nattribute",
+      "description": "Annotate entity classes in a directory with a entity marker attribute",
       "options": [
         {
           "name": "--help",
@@ -392,7 +392,7 @@
     {
       "name": "migrate",
       "hidden": false,
-      "description": "Apply all pending SQL migration scripts to the target database",
+      "description": "Apply all pending SQL migration scripts to the target database (or stop after\n--steps / --to)",
       "options": [
         {
           "name": "--help",
@@ -429,7 +429,39 @@
           "name": "--ci",
           "recursive": false,
           "hidden": false,
-          "description": "Disable interactive prompts (project pickers\nand rename prompts)"
+          "description": "Disable interactive prompts (project pickers\nand rename prompts)\nin runlist order, then stop"
+        },
+        {
+          "name": "--steps",
+          "recursive": false,
+          "hidden": false,
+          "description": "Apply at most COUNT pending migration scripts\nin runlist order, then stop",
+          "arguments": [
+            {
+              "name": "COUNT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--to",
+          "recursive": false,
+          "hidden": false,
+          "description": "Apply pending migration scripts up to and\nincluding this 32-char script ID, then stop",
+          "arguments": [
+            {
+              "name": "TO",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
         },
         {
           "name": "--dry-run",
@@ -799,6 +831,116 @@
       ]
     },
     {
+      "name": "sql",
+      "hidden": false,
+      "description": "Print boilerplate SQL snippets to the console",
+      "options": [
+        {
+          "name": "--help",
+          "recursive": false,
+          "hidden": false,
+          "description": "Prints help information",
+          "aliases": [
+            "-h"
+          ]
+        }
+      ],
+      "commands": [
+        {
+          "name": "init-user",
+          "hidden": false,
+          "description": "Print one-time bootstrap SQL to create or grant a dedicated global migrator user",
+          "options": [
+            {
+              "name": "--help",
+              "recursive": false,
+              "hidden": false,
+              "description": "Prints help information",
+              "aliases": [
+                "-h"
+              ]
+            },
+            {
+              "name": "--user",
+              "recursive": false,
+              "hidden": false,
+              "description": "Dedicated migrator username to create or\ngrant privileges to",
+              "aliases": [
+                "-u"
+              ],
+              "arguments": [
+                {
+                  "name": "USER",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  }
+                }
+              ]
+            },
+            {
+              "name": "--password",
+              "recursive": false,
+              "hidden": false,
+              "description": "Optional password. When provided, includes\nCREATE USER; otherwise emits grants for an\nexisting user",
+              "aliases": [
+                "-p"
+              ],
+              "arguments": [
+                {
+                  "name": "PASSWORD",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  }
+                }
+              ]
+            },
+            {
+              "name": "--tablespace",
+              "recursive": false,
+              "hidden": false,
+              "description": "Default Oracle tablespace for the user\n(default: USERS)",
+              "aliases": [
+                "-t"
+              ],
+              "arguments": [
+                {
+                  "name": "TABLESPACE",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                }
+              ]
+            },
+            {
+              "name": "--dialect",
+              "recursive": false,
+              "hidden": false,
+              "description": "Target SQL dialect: oracle (default) or\npostgres",
+              "aliases": [
+                "-d"
+              ],
+              "arguments": [
+                {
+                  "name": "DIALECT",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "status",
       "hidden": false,
       "description": "Show applied, pending, and checksum-mismatched migration scripts",
@@ -927,7 +1069,7 @@
     {
       "name": "translate-ef-configs",
       "hidden": false,
-      "description": "Translate EF Core IEntityTypeConfiguration<T> C# files into\nSharpPersistence.Migrator IEntityConfiguration<T> files",
+      "description": "Translate EF Core IEntityTypeConfiguration<T> C# files into\nIEntityConfiguration<T> files",
       "options": [
         {
           "name": "--help",
@@ -1206,13 +1348,13 @@
           "name": "--steps",
           "recursive": false,
           "hidden": false,
-          "description": "Number of most recent migrations in the target\nregistry to undo",
+          "description": "Number of most recent migrations in the target\nregistry to undo (default: 1 when --to is not\nspecified)",
           "arguments": [
             {
               "name": "STEPS",
-              "required": true,
+              "required": false,
               "arity": {
-                "minimum": 1,
+                "minimum": 0,
                 "maximum": 1
               }
             }

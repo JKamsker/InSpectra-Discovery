@@ -2,20 +2,52 @@
   "opencli": "0.1-draft",
   "info": {
     "title": "VeloxDev.Cli",
-    "version": "12.4.0",
-    "description": "Headless VeloxDev workflow host and stdio MCP server: load an archive and its component assemblies, inspect and edit the graph through the library's own commands, compile, execute and save."
+    "version": "14.2.0",
+    "description": "VeloxDev workflow host with stdio and HTTP MCP: load an archive and its component assemblies, inspect and edit the graph through the library's own commands, compile, execute and save."
   },
   "x-inspectra": {
     "artifactSource": "crawled-from-help",
     "generator": "InSpectra.Gen",
-    "helpDocumentCount": 4,
-    "cliParsedTitle": "VeloxDev.Cli — a headless workflow runner and a stdio MCP server."
+    "helpDocumentCount": 8,
+    "cliParsedTitle": "VeloxDev.Cli — a terminal workflow runner with stdio and HTTP MCP servers."
   },
   "commands": [
     {
-      "name": "mcp",
+      "name": "doctor",
       "hidden": false,
       "options": [
+        {
+          "name": "--config",
+          "recursive": false,
+          "hidden": false,
+          "description": "Load this startup config JSON on top of the discovered user/project configs.\nThe path is relative to the working directory. Command-line arguments still win.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--no-config",
+          "recursive": false,
+          "hidden": false,
+          "description": "Ignore every startup config file. Isolated workers pass this themselves.\n--trust-project-config Trust the auto-discovered project config's dangerous keys (assemblies, restore,\nallowExecution, inProcessExecution, pluginAllowlist, pluginSigners).\nVELOXDEV_TRUST_PROJECT_CONFIG=1 does the same. User config and --config are\nalways trusted.",
+          "arguments": [
+            {
+              "name": "NO_CONFIG",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
         {
           "name": "--archive",
           "recursive": false,
@@ -65,16 +97,91 @@
           ]
         },
         {
+          "name": "--restore",
+          "recursive": false,
+          "hidden": false,
+          "description": "Explicitly restore the manifest's `packages` from NuGet before loading.\nNever implicit; package code is not executed until loaded."
+        },
+        {
+          "name": "--restore-source",
+          "recursive": false,
+          "hidden": false,
+          "arguments": [
+            {
+              "name": "URL",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--verify-package-signatures",
+          "recursive": false,
+          "hidden": false,
+          "description": "Verify every restored .nupkg with `dotnet nuget verify --all` before loading.\nThe manifest can also set requireSignature on one package.",
+          "arguments": [
+            {
+              "name": "VERIFY_PACKAGE_SIGNATURES",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--strict-security",
+          "recursive": false,
+          "hidden": false,
+          "description": "Opt-in stricter profile: verify every restored package's signature (with --restore),\nrefuse --http-token on the command line, and require HTTPS when the HTTP host is\nnot loopback. Defaults stay unchanged."
+        },
+        {
           "name": "--strict-plugin-versions",
           "recursive": false,
           "hidden": false,
-          "description": "Refuse to load a plugin whose VeloxDev.Core / Core.Extension reference has a\ndifferent major version than the host. Default is to load it and warn.",
+          "description": "Refuse to load a plugin whose VeloxDev.Core / Extensions.Agent / Extensions.Execution reference has a\ndifferent major version than the host. Default is to load it and warn.",
           "arguments": [
             {
               "name": "STRICT_PLUGIN_VERSIONS",
               "required": false,
               "arity": {
                 "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--plugin-allowlist",
+          "recursive": false,
+          "hidden": false,
+          "description": "Trust plugin files only when their SHA-256 is in this host-side allowlist. The\narchive manifest is never a trust root. One 64-hex hash per line, optionally\nfollowed by a label; '#' comments and blank lines are ignored. Workspace-checked\nwith --workspace and required to exist. Applies to every plugin assembly and\nnative library the CLI loads, including transitive dependencies.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--plugin-signer",
+          "recursive": false,
+          "hidden": false,
+          "description": "Trust a plugin only when its Authenticode signer certificate matches this\nthumbprint. Repeatable; Windows only. With both options set, both checks\nmust pass. Without either option plugin files are loaded unverified, as before.",
+          "arguments": [
+            {
+              "name": "THUMBPRINT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
                 "maximum": 1
               }
             }
@@ -128,7 +235,227 @@
           "name": "--allow-execution",
           "recursive": false,
           "hidden": false,
-          "description": "Expose the tools that run node business code (mcp mode only).\n--in-process-execution Run node code inside the MCP server instead of a child process. Faster and\nenables the handle/pause/status tools, but a hanging or crashing node takes\nthe server down with it."
+          "description": "Expose the tools that run node business code (mcp mode only)."
+        },
+        {
+          "name": "--allow-command",
+          "recursive": false,
+          "hidden": false,
+          "description": "Repeatable; mcp mode only. The command name may omit the \"Command\" suffix.",
+          "arguments": [
+            {
+              "name": "NAME",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--deny-tool",
+          "recursive": false,
+          "hidden": false,
+          "description": "Remove a tool from the MCP surface. Repeatable; takes precedence over --allow-tool.",
+          "arguments": [
+            {
+              "name": "NAME",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--allow-tool",
+          "recursive": false,
+          "hidden": false,
+          "description": "Expose only these tools. Repeatable; when present, every other tool is removed.",
+          "arguments": [
+            {
+              "name": "NAME",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--read-only",
+          "recursive": false,
+          "hidden": false,
+          "description": "Expose only read-only tools: mutation, layout, execution, redirect and the archive\nwrite/load/apply tools are removed. GetCapabilities reflects the effective surface."
+        },
+        {
+          "name": "--http",
+          "recursive": false,
+          "hidden": false,
+          "description": "Serve MCP over Streamable HTTP/SSE instead of stdio."
+        },
+        {
+          "name": "--http-host",
+          "recursive": false,
+          "hidden": false,
+          "description": "Interface to bind (default 127.0.0.1). Binding a non-loopback address exposes the\nunauthenticated /health and /ready endpoints; put TLS and a proxy in front.",
+          "arguments": [
+            {
+              "name": "HOST",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--http-port",
+          "recursive": false,
+          "hidden": false,
+          "description": "HTTP(S) port (default 8787).",
+          "arguments": [
+            {
+              "name": "N",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--http-token",
+          "recursive": false,
+          "hidden": false,
+          "description": "Bearer token for HTTP. Lower precedence than --http-token-file and\nVELOXDEV_MCP_TOKEN. Passing it on the command line warns on stderr: the value is\nvisible in the process list.",
+          "arguments": [
+            {
+              "name": "TOKEN",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--http-token-file",
+          "recursive": false,
+          "hidden": false,
+          "description": "Read the bearer token from the first non-empty line. Precedence:\nfile > VELOXDEV_MCP_TOKEN > --http-token. Required for --http unless one is set.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--http-max-body-bytes",
+          "recursive": false,
+          "hidden": false,
+          "description": "Largest request body Kestrel accepts (default 4194304 = 4 MiB).",
+          "arguments": [
+            {
+              "name": "N",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--http-rate-limit",
+          "recursive": false,
+          "hidden": false,
+          "description": "Requests per minute per remote IP on the MCP endpoint (default 0 = off).\n/health and /ready are exempt.",
+          "arguments": [
+            {
+              "name": "N",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--http-cert",
+          "recursive": false,
+          "hidden": false,
+          "description": "PKCS#12 certificate; when set the server uses HTTPS instead of HTTP.",
+          "arguments": [
+            {
+              "name": "PFX",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--http-cert-password",
+          "recursive": false,
+          "hidden": false,
+          "description": "Password for --http-cert.",
+          "arguments": [
+            {
+              "name": "PWD",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--http-cert-pem",
+          "recursive": false,
+          "hidden": false,
+          "description": "PEM certificate chain for HTTPS; requires --http-key-pem.",
+          "arguments": [
+            {
+              "name": "PEM",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--http-key-pem",
+          "recursive": false,
+          "hidden": false,
+          "description": "PEM private key that goes with --http-cert-pem.\n--in-process-execution DEBUG/CONTROLLED HOST ONLY. Run node code inside the MCP server instead of a\nchild process. The handle/pause/status tools are available in isolated mode\ntoo; this flag only removes crash isolation. Never use for untrusted nodes.",
+          "arguments": [
+            {
+              "name": "KEY",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
         },
         {
           "name": "--redirect-on-error",
@@ -150,7 +477,7 @@
           "name": "--checkpoint-file",
           "recursive": false,
           "hidden": false,
-          "description": "Keep run checkpoints in this file instead of memory, so a continuation survives\nthe process. In-process execution only.",
+          "description": "Keep run checkpoints in this file instead of memory. Passed to isolated workers\nas well as used by in-process execution; a continuation survives the process.",
           "arguments": [
             {
               "name": "PATH",
@@ -179,6 +506,60 @@
           ]
         },
         {
+          "name": "--log-level",
+          "recursive": false,
+          "hidden": false,
+          "description": "Minimum CLI log level on stderr (default warn, which keeps stdio quiet).",
+          "arguments": [
+            {
+              "name": "LOG_LEVEL",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--log-format",
+          "recursive": false,
+          "hidden": false,
+          "description": "CLI log format on stderr (default text). JSON lines carry ts, level, event and fields.",
+          "arguments": [
+            {
+              "name": "LOG_FORMAT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--metrics",
+          "recursive": false,
+          "hidden": false,
+          "description": "Expose GetMetrics over MCP. --http enables metrics automatically."
+        },
+        {
+          "name": "--audit-file",
+          "recursive": false,
+          "hidden": false,
+          "description": "Append every tool audit entry as JSONL and flush after each call. GetAuditLog\nstill reads the in-memory ring.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
           "name": "--workspace",
           "recursive": false,
           "hidden": false,
@@ -193,6 +574,12 @@
               }
             }
           ]
+        },
+        {
+          "name": "--json",
+          "recursive": false,
+          "hidden": false,
+          "description": "doctor only: print the report as one JSON object."
         },
         {
           "name": "--max-concurrent-runs",
@@ -227,12 +614,75 @@
           ]
         },
         {
+          "name": "--worker-max-memory-mb",
+          "recursive": false,
+          "hidden": false,
+          "description": "Set DOTNET_GCHeapHardLimit on worker processes (hex bytes). Omit for the runtime default.",
+          "arguments": [
+            {
+              "name": "N",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--max-result-chars",
+          "recursive": false,
+          "hidden": false,
+          "description": "(0 = no CLI cap; the library's own native cap still applies).",
+          "arguments": [
+            {
+              "name": "N",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--save-lock-timeout-ms",
+          "recursive": false,
+          "hidden": false,
+          "description": "How long SaveArchive waits for <archive>.lock before failing (default 10000).",
+          "arguments": [
+            {
+              "name": "N",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--force",
+          "recursive": false,
+          "hidden": false,
+          "description": "init only: replace an existing archive/manifest."
+        },
+        {
           "name": "--help",
           "recursive": false,
           "hidden": false,
           "description": "Show this text.",
           "aliases": [
             "-h"
+          ]
+        },
+        {
+          "name": "--version",
+          "recursive": false,
+          "hidden": false,
+          "description": "Print the CLI informational version and exit.",
+          "aliases": [
+            "-v"
           ]
         },
         {
@@ -293,7 +743,7 @@
           "name": "--timeout-ms",
           "recursive": false,
           "hidden": false,
-          "description": "Optional timeout. Omit to wait for the run to end.\nThe archive manifest is a small JSON file:\n{\n\"assemblies\": [ \"lib/MyNodes.dll\" ],\n\"allowExecution\": false\n}\nAssembly paths are resolved relative to the manifest and may not escape its directory.\nLoading an assembly runs its code, so both the manifest and --assembly are privileged input.",
+          "description": "Optional timeout. Omit to wait for the run to end.\ndoctor checks the runtime, archive/manifest parse, assembly files, plugin version drift (assembly metadata\nonly, no code is loaded), workspace containment, HTTP token presence and execution mode. It exits 0 when\nthere are no errors and 1 otherwise; warnings alone still exit 0.\nStartup config:\nSearch order is user config (~/.veloxdev/config.json), then the nearest project config found from the\nworking directory upward (veloxdev.json before .veloxdev/config.json in the same directory), then\n--config. Later sources win; command-line arguments beat all of them. Config path values resolve from\nthe config file's own directory, while CLI path arguments resolve from the working directory. Config\nfiles may contain // and /* */ comments and trailing commas; unknown keys are refused by name.\nThe user config and --config are trusted. The auto-discovered project config is untrusted unless\n--trust-project-config or VELOXDEV_TRUST_PROJECT_CONFIG=1 is set: its assemblies, restore, restoreSources,\nallowExecution, inProcessExecution, pluginAllowlist and pluginSigners keys are ignored otherwise, and\nthe ignored keys are reported on stderr and in doctor / ArchiveInfo diagnostics.\nThe archive manifest is a small JSON file:\n{\n\"assemblies\": [ \"lib/MyNodes.dll\" ],\n\"packages\": [\n{ \"id\": \"MyCompany.Nodes\", \"version\": \"1.2.3\", \"sha256\": \"...\", \"requireSignature\": true }\n],\n\"allowExecution\": false\n}\nAssembly paths are resolved relative to the manifest and may not escape its directory.\nLoading an assembly runs its code, so both the manifest and --assembly are privileged input.\nHTTP endpoints (--http):\nGET /health             200 {\"status\":\"ok\"}. Unauthenticated.\nGET /ready              200 while serving, 503 during shutdown. Unauthenticated.\nGET /metrics            Prometheus text. Requires the bearer token.\nother paths             MCP Streamable HTTP. Requires the bearer token.",
           "arguments": [
             {
               "name": "N",
@@ -307,6 +757,14 @@
         }
       ],
       "commands": [
+        {
+          "name": "init",
+          "hidden": false
+        },
+        {
+          "name": "mcp",
+          "hidden": false
+        },
         {
           "name": "run",
           "hidden": false,
@@ -369,7 +827,7 @@
               "name": "--timeout-ms",
               "recursive": false,
               "hidden": false,
-              "description": "Optional timeout. Omit to wait for the run to end.\nThe archive manifest is a small JSON file:\n{\n\"assemblies\": [ \"lib/MyNodes.dll\" ],\n\"allowExecution\": false\n}\nAssembly paths are resolved relative to the manifest and may not escape its directory.\nLoading an assembly runs its code, so both the manifest and --assembly are privileged input.",
+              "description": "Optional timeout. Omit to wait for the run to end.\ndoctor checks the runtime, archive/manifest parse, assembly files, plugin version drift (assembly metadata\nonly, no code is loaded), workspace containment, HTTP token presence and execution mode. It exits 0 when\nthere are no errors and 1 otherwise; warnings alone still exit 0.\nStartup config:\nSearch order is user config (~/.veloxdev/config.json), then the nearest project config found from the\nworking directory upward (veloxdev.json before .veloxdev/config.json in the same directory), then\n--config. Later sources win; command-line arguments beat all of them. Config path values resolve from\nthe config file's own directory, while CLI path arguments resolve from the working directory. Config\nfiles may contain // and /* */ comments and trailing commas; unknown keys are refused by name.\nThe user config and --config are trusted. The auto-discovered project config is untrusted unless\n--trust-project-config or VELOXDEV_TRUST_PROJECT_CONFIG=1 is set: its assemblies, restore, restoreSources,\nallowExecution, inProcessExecution, pluginAllowlist and pluginSigners keys are ignored otherwise, and\nthe ignored keys are reported on stderr and in doctor / ArchiveInfo diagnostics.\nThe archive manifest is a small JSON file:\n{\n\"assemblies\": [ \"lib/MyNodes.dll\" ],\n\"packages\": [\n{ \"id\": \"MyCompany.Nodes\", \"version\": \"1.2.3\", \"sha256\": \"...\", \"requireSignature\": true }\n],\n\"allowExecution\": false\n}\nAssembly paths are resolved relative to the manifest and may not escape its directory.\nLoading an assembly runs its code, so both the manifest and --assembly are privileged input.\nHTTP endpoints (--http):\nGET /health             200 {\"status\":\"ok\"}. Unauthenticated.\nGET /ready              200 while serving, 503 during shutdown. Unauthenticated.\nGET /metrics            Prometheus text. Requires the bearer token.\nother paths             MCP Streamable HTTP. Requires the bearer token.",
               "arguments": [
                 {
                   "name": "N",
@@ -386,9 +844,41 @@
       ]
     },
     {
-      "name": "run",
+      "name": "init",
       "hidden": false,
       "options": [
+        {
+          "name": "--config",
+          "recursive": false,
+          "hidden": false,
+          "description": "Load this startup config JSON on top of the discovered user/project configs.\nThe path is relative to the working directory. Command-line arguments still win.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--no-config",
+          "recursive": false,
+          "hidden": false,
+          "description": "Ignore every startup config file. Isolated workers pass this themselves.\n--trust-project-config Trust the auto-discovered project config's dangerous keys (assemblies, restore,\nallowExecution, inProcessExecution, pluginAllowlist, pluginSigners).\nVELOXDEV_TRUST_PROJECT_CONFIG=1 does the same. User config and --config are\nalways trusted.",
+          "arguments": [
+            {
+              "name": "NO_CONFIG",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
         {
           "name": "--archive",
           "recursive": false,
@@ -438,16 +928,91 @@
           ]
         },
         {
+          "name": "--restore",
+          "recursive": false,
+          "hidden": false,
+          "description": "Explicitly restore the manifest's `packages` from NuGet before loading.\nNever implicit; package code is not executed until loaded."
+        },
+        {
+          "name": "--restore-source",
+          "recursive": false,
+          "hidden": false,
+          "arguments": [
+            {
+              "name": "URL",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--verify-package-signatures",
+          "recursive": false,
+          "hidden": false,
+          "description": "Verify every restored .nupkg with `dotnet nuget verify --all` before loading.\nThe manifest can also set requireSignature on one package.",
+          "arguments": [
+            {
+              "name": "VERIFY_PACKAGE_SIGNATURES",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--strict-security",
+          "recursive": false,
+          "hidden": false,
+          "description": "Opt-in stricter profile: verify every restored package's signature (with --restore),\nrefuse --http-token on the command line, and require HTTPS when the HTTP host is\nnot loopback. Defaults stay unchanged."
+        },
+        {
           "name": "--strict-plugin-versions",
           "recursive": false,
           "hidden": false,
-          "description": "Refuse to load a plugin whose VeloxDev.Core / Core.Extension reference has a\ndifferent major version than the host. Default is to load it and warn.",
+          "description": "Refuse to load a plugin whose VeloxDev.Core / Extensions.Agent / Extensions.Execution reference has a\ndifferent major version than the host. Default is to load it and warn.",
           "arguments": [
             {
               "name": "STRICT_PLUGIN_VERSIONS",
               "required": false,
               "arity": {
                 "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--plugin-allowlist",
+          "recursive": false,
+          "hidden": false,
+          "description": "Trust plugin files only when their SHA-256 is in this host-side allowlist. The\narchive manifest is never a trust root. One 64-hex hash per line, optionally\nfollowed by a label; '#' comments and blank lines are ignored. Workspace-checked\nwith --workspace and required to exist. Applies to every plugin assembly and\nnative library the CLI loads, including transitive dependencies.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--plugin-signer",
+          "recursive": false,
+          "hidden": false,
+          "description": "Trust a plugin only when its Authenticode signer certificate matches this\nthumbprint. Repeatable; Windows only. With both options set, both checks\nmust pass. Without either option plugin files are loaded unverified, as before.",
+          "arguments": [
+            {
+              "name": "THUMBPRINT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
                 "maximum": 1
               }
             }
@@ -501,7 +1066,227 @@
           "name": "--allow-execution",
           "recursive": false,
           "hidden": false,
-          "description": "Expose the tools that run node business code (mcp mode only).\n--in-process-execution Run node code inside the MCP server instead of a child process. Faster and\nenables the handle/pause/status tools, but a hanging or crashing node takes\nthe server down with it."
+          "description": "Expose the tools that run node business code (mcp mode only)."
+        },
+        {
+          "name": "--allow-command",
+          "recursive": false,
+          "hidden": false,
+          "description": "Repeatable; mcp mode only. The command name may omit the \"Command\" suffix.",
+          "arguments": [
+            {
+              "name": "NAME",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--deny-tool",
+          "recursive": false,
+          "hidden": false,
+          "description": "Remove a tool from the MCP surface. Repeatable; takes precedence over --allow-tool.",
+          "arguments": [
+            {
+              "name": "NAME",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--allow-tool",
+          "recursive": false,
+          "hidden": false,
+          "description": "Expose only these tools. Repeatable; when present, every other tool is removed.",
+          "arguments": [
+            {
+              "name": "NAME",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--read-only",
+          "recursive": false,
+          "hidden": false,
+          "description": "Expose only read-only tools: mutation, layout, execution, redirect and the archive\nwrite/load/apply tools are removed. GetCapabilities reflects the effective surface."
+        },
+        {
+          "name": "--http",
+          "recursive": false,
+          "hidden": false,
+          "description": "Serve MCP over Streamable HTTP/SSE instead of stdio."
+        },
+        {
+          "name": "--http-host",
+          "recursive": false,
+          "hidden": false,
+          "description": "Interface to bind (default 127.0.0.1). Binding a non-loopback address exposes the\nunauthenticated /health and /ready endpoints; put TLS and a proxy in front.",
+          "arguments": [
+            {
+              "name": "HOST",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--http-port",
+          "recursive": false,
+          "hidden": false,
+          "description": "HTTP(S) port (default 8787).",
+          "arguments": [
+            {
+              "name": "N",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--http-token",
+          "recursive": false,
+          "hidden": false,
+          "description": "Bearer token for HTTP. Lower precedence than --http-token-file and\nVELOXDEV_MCP_TOKEN. Passing it on the command line warns on stderr: the value is\nvisible in the process list.",
+          "arguments": [
+            {
+              "name": "TOKEN",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--http-token-file",
+          "recursive": false,
+          "hidden": false,
+          "description": "Read the bearer token from the first non-empty line. Precedence:\nfile > VELOXDEV_MCP_TOKEN > --http-token. Required for --http unless one is set.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--http-max-body-bytes",
+          "recursive": false,
+          "hidden": false,
+          "description": "Largest request body Kestrel accepts (default 4194304 = 4 MiB).",
+          "arguments": [
+            {
+              "name": "N",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--http-rate-limit",
+          "recursive": false,
+          "hidden": false,
+          "description": "Requests per minute per remote IP on the MCP endpoint (default 0 = off).\n/health and /ready are exempt.",
+          "arguments": [
+            {
+              "name": "N",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--http-cert",
+          "recursive": false,
+          "hidden": false,
+          "description": "PKCS#12 certificate; when set the server uses HTTPS instead of HTTP.",
+          "arguments": [
+            {
+              "name": "PFX",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--http-cert-password",
+          "recursive": false,
+          "hidden": false,
+          "description": "Password for --http-cert.",
+          "arguments": [
+            {
+              "name": "PWD",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--http-cert-pem",
+          "recursive": false,
+          "hidden": false,
+          "description": "PEM certificate chain for HTTPS; requires --http-key-pem.",
+          "arguments": [
+            {
+              "name": "PEM",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--http-key-pem",
+          "recursive": false,
+          "hidden": false,
+          "description": "PEM private key that goes with --http-cert-pem.\n--in-process-execution DEBUG/CONTROLLED HOST ONLY. Run node code inside the MCP server instead of a\nchild process. The handle/pause/status tools are available in isolated mode\ntoo; this flag only removes crash isolation. Never use for untrusted nodes.",
+          "arguments": [
+            {
+              "name": "KEY",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
         },
         {
           "name": "--redirect-on-error",
@@ -523,7 +1308,7 @@
           "name": "--checkpoint-file",
           "recursive": false,
           "hidden": false,
-          "description": "Keep run checkpoints in this file instead of memory, so a continuation survives\nthe process. In-process execution only.",
+          "description": "Keep run checkpoints in this file instead of memory. Passed to isolated workers\nas well as used by in-process execution; a continuation survives the process.",
           "arguments": [
             {
               "name": "PATH",
@@ -552,6 +1337,60 @@
           ]
         },
         {
+          "name": "--log-level",
+          "recursive": false,
+          "hidden": false,
+          "description": "Minimum CLI log level on stderr (default warn, which keeps stdio quiet).",
+          "arguments": [
+            {
+              "name": "LOG_LEVEL",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--log-format",
+          "recursive": false,
+          "hidden": false,
+          "description": "CLI log format on stderr (default text). JSON lines carry ts, level, event and fields.",
+          "arguments": [
+            {
+              "name": "LOG_FORMAT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--metrics",
+          "recursive": false,
+          "hidden": false,
+          "description": "Expose GetMetrics over MCP. --http enables metrics automatically."
+        },
+        {
+          "name": "--audit-file",
+          "recursive": false,
+          "hidden": false,
+          "description": "Append every tool audit entry as JSONL and flush after each call. GetAuditLog\nstill reads the in-memory ring.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
           "name": "--workspace",
           "recursive": false,
           "hidden": false,
@@ -566,6 +1405,12 @@
               }
             }
           ]
+        },
+        {
+          "name": "--json",
+          "recursive": false,
+          "hidden": false,
+          "description": "doctor only: print the report as one JSON object."
         },
         {
           "name": "--max-concurrent-runs",
@@ -600,12 +1445,75 @@
           ]
         },
         {
+          "name": "--worker-max-memory-mb",
+          "recursive": false,
+          "hidden": false,
+          "description": "Set DOTNET_GCHeapHardLimit on worker processes (hex bytes). Omit for the runtime default.",
+          "arguments": [
+            {
+              "name": "N",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--max-result-chars",
+          "recursive": false,
+          "hidden": false,
+          "description": "(0 = no CLI cap; the library's own native cap still applies).",
+          "arguments": [
+            {
+              "name": "N",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--save-lock-timeout-ms",
+          "recursive": false,
+          "hidden": false,
+          "description": "How long SaveArchive waits for <archive>.lock before failing (default 10000).",
+          "arguments": [
+            {
+              "name": "N",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--force",
+          "recursive": false,
+          "hidden": false,
+          "description": "init only: replace an existing archive/manifest."
+        },
+        {
           "name": "--help",
           "recursive": false,
           "hidden": false,
           "description": "Show this text.",
           "aliases": [
             "-h"
+          ]
+        },
+        {
+          "name": "--version",
+          "recursive": false,
+          "hidden": false,
+          "description": "Print the CLI informational version and exit.",
+          "aliases": [
+            "-v"
           ]
         },
         {
@@ -666,7 +1574,7 @@
           "name": "--timeout-ms",
           "recursive": false,
           "hidden": false,
-          "description": "Optional timeout. Omit to wait for the run to end.\nThe archive manifest is a small JSON file:\n{\n\"assemblies\": [ \"lib/MyNodes.dll\" ],\n\"allowExecution\": false\n}\nAssembly paths are resolved relative to the manifest and may not escape its directory.\nLoading an assembly runs its code, so both the manifest and --assembly are privileged input.",
+          "description": "Optional timeout. Omit to wait for the run to end.\ndoctor checks the runtime, archive/manifest parse, assembly files, plugin version drift (assembly metadata\nonly, no code is loaded), workspace containment, HTTP token presence and execution mode. It exits 0 when\nthere are no errors and 1 otherwise; warnings alone still exit 0.\nStartup config:\nSearch order is user config (~/.veloxdev/config.json), then the nearest project config found from the\nworking directory upward (veloxdev.json before .veloxdev/config.json in the same directory), then\n--config. Later sources win; command-line arguments beat all of them. Config path values resolve from\nthe config file's own directory, while CLI path arguments resolve from the working directory. Config\nfiles may contain // and /* */ comments and trailing commas; unknown keys are refused by name.\nThe user config and --config are trusted. The auto-discovered project config is untrusted unless\n--trust-project-config or VELOXDEV_TRUST_PROJECT_CONFIG=1 is set: its assemblies, restore, restoreSources,\nallowExecution, inProcessExecution, pluginAllowlist and pluginSigners keys are ignored otherwise, and\nthe ignored keys are reported on stderr and in doctor / ArchiveInfo diagnostics.\nThe archive manifest is a small JSON file:\n{\n\"assemblies\": [ \"lib/MyNodes.dll\" ],\n\"packages\": [\n{ \"id\": \"MyCompany.Nodes\", \"version\": \"1.2.3\", \"sha256\": \"...\", \"requireSignature\": true }\n],\n\"allowExecution\": false\n}\nAssembly paths are resolved relative to the manifest and may not escape its directory.\nLoading an assembly runs its code, so both the manifest and --assembly are privileged input.\nHTTP endpoints (--http):\nGET /health             200 {\"status\":\"ok\"}. Unauthenticated.\nGET /ready              200 while serving, 503 during shutdown. Unauthenticated.\nGET /metrics            Prometheus text. Requires the bearer token.\nother paths             MCP Streamable HTTP. Requires the bearer token.",
           "arguments": [
             {
               "name": "N",
@@ -681,6 +1589,1676 @@
       ],
       "commands": [
         {
+          "name": "doctor",
+          "hidden": false
+        },
+        {
+          "name": "mcp",
+          "hidden": false
+        },
+        {
+          "name": "run",
+          "hidden": false,
+          "options": [
+            {
+              "name": "--start",
+              "recursive": false,
+              "hidden": false,
+              "description": "Index of the compile entry node, as listed by ListNodes. Required.",
+              "arguments": [
+                {
+                  "name": "INDEX",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  }
+                }
+              ]
+            },
+            {
+              "name": "--node-result",
+              "recursive": false,
+              "hidden": false,
+              "description": "Use the terminal role: compute the node at --start (and its ancestor cone)\ninstead of running the whole chain from it."
+            },
+            {
+              "name": "--output-tree",
+              "recursive": false,
+              "hidden": false,
+              "description": "Write the post-run graph to this path. The result names it as stateFile; the\nMCP client can adopt it with LoadArchive after an isolated run.",
+              "arguments": [
+                {
+                  "name": "PATH",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  }
+                }
+              ]
+            },
+            {
+              "name": "--seed",
+              "recursive": false,
+              "hidden": false,
+              "description": "Optional seed payload written to the session's Data.",
+              "arguments": [
+                {
+                  "name": "TEXT",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  }
+                }
+              ]
+            },
+            {
+              "name": "--timeout-ms",
+              "recursive": false,
+              "hidden": false,
+              "description": "Optional timeout. Omit to wait for the run to end.\ndoctor checks the runtime, archive/manifest parse, assembly files, plugin version drift (assembly metadata\nonly, no code is loaded), workspace containment, HTTP token presence and execution mode. It exits 0 when\nthere are no errors and 1 otherwise; warnings alone still exit 0.\nStartup config:\nSearch order is user config (~/.veloxdev/config.json), then the nearest project config found from the\nworking directory upward (veloxdev.json before .veloxdev/config.json in the same directory), then\n--config. Later sources win; command-line arguments beat all of them. Config path values resolve from\nthe config file's own directory, while CLI path arguments resolve from the working directory. Config\nfiles may contain // and /* */ comments and trailing commas; unknown keys are refused by name.\nThe user config and --config are trusted. The auto-discovered project config is untrusted unless\n--trust-project-config or VELOXDEV_TRUST_PROJECT_CONFIG=1 is set: its assemblies, restore, restoreSources,\nallowExecution, inProcessExecution, pluginAllowlist and pluginSigners keys are ignored otherwise, and\nthe ignored keys are reported on stderr and in doctor / ArchiveInfo diagnostics.\nThe archive manifest is a small JSON file:\n{\n\"assemblies\": [ \"lib/MyNodes.dll\" ],\n\"packages\": [\n{ \"id\": \"MyCompany.Nodes\", \"version\": \"1.2.3\", \"sha256\": \"...\", \"requireSignature\": true }\n],\n\"allowExecution\": false\n}\nAssembly paths are resolved relative to the manifest and may not escape its directory.\nLoading an assembly runs its code, so both the manifest and --assembly are privileged input.\nHTTP endpoints (--http):\nGET /health             200 {\"status\":\"ok\"}. Unauthenticated.\nGET /ready              200 while serving, 503 during shutdown. Unauthenticated.\nGET /metrics            Prometheus text. Requires the bearer token.\nother paths             MCP Streamable HTTP. Requires the bearer token.",
+              "arguments": [
+                {
+                  "name": "N",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mcp",
+      "hidden": false,
+      "options": [
+        {
+          "name": "--config",
+          "recursive": false,
+          "hidden": false,
+          "description": "Load this startup config JSON on top of the discovered user/project configs.\nThe path is relative to the working directory. Command-line arguments still win.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--no-config",
+          "recursive": false,
+          "hidden": false,
+          "description": "Ignore every startup config file. Isolated workers pass this themselves.\n--trust-project-config Trust the auto-discovered project config's dangerous keys (assemblies, restore,\nallowExecution, inProcessExecution, pluginAllowlist, pluginSigners).\nVELOXDEV_TRUST_PROJECT_CONFIG=1 does the same. User config and --config are\nalways trusted.",
+          "arguments": [
+            {
+              "name": "NO_CONFIG",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--archive",
+          "recursive": false,
+          "hidden": false,
+          "description": "Workflow document produced by the library's serializer. Required.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--manifest",
+          "recursive": false,
+          "hidden": false,
+          "description": "Archive manifest. Defaults to <archive>.manifest.json when that file exists.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--assembly",
+          "recursive": false,
+          "hidden": false,
+          "description": "A dependency assembly to load before the document is read. Repeatable.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--restore",
+          "recursive": false,
+          "hidden": false,
+          "description": "Explicitly restore the manifest's `packages` from NuGet before loading.\nNever implicit; package code is not executed until loaded."
+        },
+        {
+          "name": "--restore-source",
+          "recursive": false,
+          "hidden": false,
+          "arguments": [
+            {
+              "name": "URL",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--verify-package-signatures",
+          "recursive": false,
+          "hidden": false,
+          "description": "Verify every restored .nupkg with `dotnet nuget verify --all` before loading.\nThe manifest can also set requireSignature on one package.",
+          "arguments": [
+            {
+              "name": "VERIFY_PACKAGE_SIGNATURES",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--strict-security",
+          "recursive": false,
+          "hidden": false,
+          "description": "Opt-in stricter profile: verify every restored package's signature (with --restore),\nrefuse --http-token on the command line, and require HTTPS when the HTTP host is\nnot loopback. Defaults stay unchanged."
+        },
+        {
+          "name": "--strict-plugin-versions",
+          "recursive": false,
+          "hidden": false,
+          "description": "Refuse to load a plugin whose VeloxDev.Core / Extensions.Agent / Extensions.Execution reference has a\ndifferent major version than the host. Default is to load it and warn.",
+          "arguments": [
+            {
+              "name": "STRICT_PLUGIN_VERSIONS",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--plugin-allowlist",
+          "recursive": false,
+          "hidden": false,
+          "description": "Trust plugin files only when their SHA-256 is in this host-side allowlist. The\narchive manifest is never a trust root. One 64-hex hash per line, optionally\nfollowed by a label; '#' comments and blank lines are ignored. Workspace-checked\nwith --workspace and required to exist. Applies to every plugin assembly and\nnative library the CLI loads, including transitive dependencies.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--plugin-signer",
+          "recursive": false,
+          "hidden": false,
+          "description": "Trust a plugin only when its Authenticode signer certificate matches this\nthumbprint. Repeatable; Windows only. With both options set, both checks\nmust pass. Without either option plugin files are loaded unverified, as before.",
+          "arguments": [
+            {
+              "name": "THUMBPRINT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--single-archive",
+          "recursive": false,
+          "hidden": false,
+          "description": "Serve exactly one document for the life of the process: LoadArchive is\nrefused, so runtime IDs remain stable. Start a new process per archive."
+        },
+        {
+          "name": "--no-assembly-copy",
+          "recursive": false,
+          "hidden": false,
+          "description": "Load dependency DLLs from their source directory instead of a per-process\ncopy. The default copy keeps the project's build output unlocked.",
+          "arguments": [
+            {
+              "name": "NO_ASSEMBLY_COPY",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--no-run-csv",
+          "recursive": false,
+          "hidden": false,
+          "description": "Do not write execution results to tasks/<task>/runs/<timestamp>.csv.\nThe CSV export is on by default."
+        },
+        {
+          "name": "--root-type",
+          "recursive": false,
+          "hidden": false,
+          "description": "Concrete tree type the document was serialized from, when it was not\nTreeDefaultViewModel (e.g. Demo.ViewModels.TreeViewModel). The manifest may\ncarry the same value as \"rootType\".",
+          "arguments": [
+            {
+              "name": "NAME",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--allow-execution",
+          "recursive": false,
+          "hidden": false,
+          "description": "Expose the tools that run node business code (mcp mode only)."
+        },
+        {
+          "name": "--allow-command",
+          "recursive": false,
+          "hidden": false,
+          "description": "Repeatable; mcp mode only. The command name may omit the \"Command\" suffix.",
+          "arguments": [
+            {
+              "name": "NAME",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--deny-tool",
+          "recursive": false,
+          "hidden": false,
+          "description": "Remove a tool from the MCP surface. Repeatable; takes precedence over --allow-tool.",
+          "arguments": [
+            {
+              "name": "NAME",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--allow-tool",
+          "recursive": false,
+          "hidden": false,
+          "description": "Expose only these tools. Repeatable; when present, every other tool is removed.",
+          "arguments": [
+            {
+              "name": "NAME",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--read-only",
+          "recursive": false,
+          "hidden": false,
+          "description": "Expose only read-only tools: mutation, layout, execution, redirect and the archive\nwrite/load/apply tools are removed. GetCapabilities reflects the effective surface."
+        },
+        {
+          "name": "--http",
+          "recursive": false,
+          "hidden": false,
+          "description": "Serve MCP over Streamable HTTP/SSE instead of stdio."
+        },
+        {
+          "name": "--http-host",
+          "recursive": false,
+          "hidden": false,
+          "description": "Interface to bind (default 127.0.0.1). Binding a non-loopback address exposes the\nunauthenticated /health and /ready endpoints; put TLS and a proxy in front.",
+          "arguments": [
+            {
+              "name": "HOST",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--http-port",
+          "recursive": false,
+          "hidden": false,
+          "description": "HTTP(S) port (default 8787).",
+          "arguments": [
+            {
+              "name": "N",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--http-token",
+          "recursive": false,
+          "hidden": false,
+          "description": "Bearer token for HTTP. Lower precedence than --http-token-file and\nVELOXDEV_MCP_TOKEN. Passing it on the command line warns on stderr: the value is\nvisible in the process list.",
+          "arguments": [
+            {
+              "name": "TOKEN",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--http-token-file",
+          "recursive": false,
+          "hidden": false,
+          "description": "Read the bearer token from the first non-empty line. Precedence:\nfile > VELOXDEV_MCP_TOKEN > --http-token. Required for --http unless one is set.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--http-max-body-bytes",
+          "recursive": false,
+          "hidden": false,
+          "description": "Largest request body Kestrel accepts (default 4194304 = 4 MiB).",
+          "arguments": [
+            {
+              "name": "N",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--http-rate-limit",
+          "recursive": false,
+          "hidden": false,
+          "description": "Requests per minute per remote IP on the MCP endpoint (default 0 = off).\n/health and /ready are exempt.",
+          "arguments": [
+            {
+              "name": "N",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--http-cert",
+          "recursive": false,
+          "hidden": false,
+          "description": "PKCS#12 certificate; when set the server uses HTTPS instead of HTTP.",
+          "arguments": [
+            {
+              "name": "PFX",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--http-cert-password",
+          "recursive": false,
+          "hidden": false,
+          "description": "Password for --http-cert.",
+          "arguments": [
+            {
+              "name": "PWD",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--http-cert-pem",
+          "recursive": false,
+          "hidden": false,
+          "description": "PEM certificate chain for HTTPS; requires --http-key-pem.",
+          "arguments": [
+            {
+              "name": "PEM",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--http-key-pem",
+          "recursive": false,
+          "hidden": false,
+          "description": "PEM private key that goes with --http-cert-pem.\n--in-process-execution DEBUG/CONTROLLED HOST ONLY. Run node code inside the MCP server instead of a\nchild process. The handle/pause/status tools are available in isolated mode\ntoo; this flag only removes crash isolation. Never use for untrusted nodes.",
+          "arguments": [
+            {
+              "name": "KEY",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--redirect-on-error",
+          "recursive": false,
+          "hidden": false,
+          "description": "Host-level fallback for a node that reports an error but does not implement\nIRedirectable: re-run from this upstream node. 0-based ListNodes index.",
+          "arguments": [
+            {
+              "name": "INDEX",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--checkpoint-file",
+          "recursive": false,
+          "hidden": false,
+          "description": "Keep run checkpoints in this file instead of memory. Passed to isolated workers\nas well as used by in-process execution; a continuation survives the process.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--log-file",
+          "recursive": false,
+          "hidden": false,
+          "description": "Append every run's log lines to this file. The run result then names it as\nlogFile instead of relying on the in-memory tail.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--log-level",
+          "recursive": false,
+          "hidden": false,
+          "description": "Minimum CLI log level on stderr (default warn, which keeps stdio quiet).",
+          "arguments": [
+            {
+              "name": "LOG_LEVEL",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--log-format",
+          "recursive": false,
+          "hidden": false,
+          "description": "CLI log format on stderr (default text). JSON lines carry ts, level, event and fields.",
+          "arguments": [
+            {
+              "name": "LOG_FORMAT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--metrics",
+          "recursive": false,
+          "hidden": false,
+          "description": "Expose GetMetrics over MCP. --http enables metrics automatically."
+        },
+        {
+          "name": "--audit-file",
+          "recursive": false,
+          "hidden": false,
+          "description": "Append every tool audit entry as JSONL and flush after each call. GetAuditLog\nstill reads the in-memory ring.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--workspace",
+          "recursive": false,
+          "hidden": false,
+          "description": "Restrict every file path this process reads or writes (archive, manifest,\nassemblies, checkpoint, log, SaveArchive) to this existing directory.",
+          "arguments": [
+            {
+              "name": "DIR",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--json",
+          "recursive": false,
+          "hidden": false,
+          "description": "doctor only: print the report as one JSON object."
+        },
+        {
+          "name": "--max-concurrent-runs",
+          "recursive": false,
+          "hidden": false,
+          "description": "How many isolated worker processes may run at once (default 2; 0 = unlimited).\nExcess calls wait for a slot.",
+          "arguments": [
+            {
+              "name": "N",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--worker-kill-grace-ms",
+          "recursive": false,
+          "hidden": false,
+          "description": "Extra time after a run's timeout before the server kills the worker (default\n5000). Tests and tightly controlled hosts can lower it.",
+          "arguments": [
+            {
+              "name": "N",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--worker-max-memory-mb",
+          "recursive": false,
+          "hidden": false,
+          "description": "Set DOTNET_GCHeapHardLimit on worker processes (hex bytes). Omit for the runtime default.",
+          "arguments": [
+            {
+              "name": "N",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--max-result-chars",
+          "recursive": false,
+          "hidden": false,
+          "description": "(0 = no CLI cap; the library's own native cap still applies).",
+          "arguments": [
+            {
+              "name": "N",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--save-lock-timeout-ms",
+          "recursive": false,
+          "hidden": false,
+          "description": "How long SaveArchive waits for <archive>.lock before failing (default 10000).",
+          "arguments": [
+            {
+              "name": "N",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--force",
+          "recursive": false,
+          "hidden": false,
+          "description": "init only: replace an existing archive/manifest."
+        },
+        {
+          "name": "--help",
+          "recursive": false,
+          "hidden": false,
+          "description": "Show this text.",
+          "aliases": [
+            "-h"
+          ]
+        },
+        {
+          "name": "--version",
+          "recursive": false,
+          "hidden": false,
+          "description": "Print the CLI informational version and exit.",
+          "aliases": [
+            "-v"
+          ]
+        },
+        {
+          "name": "--start",
+          "recursive": false,
+          "hidden": false,
+          "description": "Index of the compile entry node, as listed by ListNodes. Required.",
+          "arguments": [
+            {
+              "name": "INDEX",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--node-result",
+          "recursive": false,
+          "hidden": false,
+          "description": "Use the terminal role: compute the node at --start (and its ancestor cone)\ninstead of running the whole chain from it."
+        },
+        {
+          "name": "--output-tree",
+          "recursive": false,
+          "hidden": false,
+          "description": "Write the post-run graph to this path. The result names it as stateFile; the\nMCP client can adopt it with LoadArchive after an isolated run.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--seed",
+          "recursive": false,
+          "hidden": false,
+          "description": "Optional seed payload written to the session's Data.",
+          "arguments": [
+            {
+              "name": "TEXT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--timeout-ms",
+          "recursive": false,
+          "hidden": false,
+          "description": "Optional timeout. Omit to wait for the run to end.\ndoctor checks the runtime, archive/manifest parse, assembly files, plugin version drift (assembly metadata\nonly, no code is loaded), workspace containment, HTTP token presence and execution mode. It exits 0 when\nthere are no errors and 1 otherwise; warnings alone still exit 0.\nStartup config:\nSearch order is user config (~/.veloxdev/config.json), then the nearest project config found from the\nworking directory upward (veloxdev.json before .veloxdev/config.json in the same directory), then\n--config. Later sources win; command-line arguments beat all of them. Config path values resolve from\nthe config file's own directory, while CLI path arguments resolve from the working directory. Config\nfiles may contain // and /* */ comments and trailing commas; unknown keys are refused by name.\nThe user config and --config are trusted. The auto-discovered project config is untrusted unless\n--trust-project-config or VELOXDEV_TRUST_PROJECT_CONFIG=1 is set: its assemblies, restore, restoreSources,\nallowExecution, inProcessExecution, pluginAllowlist and pluginSigners keys are ignored otherwise, and\nthe ignored keys are reported on stderr and in doctor / ArchiveInfo diagnostics.\nThe archive manifest is a small JSON file:\n{\n\"assemblies\": [ \"lib/MyNodes.dll\" ],\n\"packages\": [\n{ \"id\": \"MyCompany.Nodes\", \"version\": \"1.2.3\", \"sha256\": \"...\", \"requireSignature\": true }\n],\n\"allowExecution\": false\n}\nAssembly paths are resolved relative to the manifest and may not escape its directory.\nLoading an assembly runs its code, so both the manifest and --assembly are privileged input.\nHTTP endpoints (--http):\nGET /health             200 {\"status\":\"ok\"}. Unauthenticated.\nGET /ready              200 while serving, 503 during shutdown. Unauthenticated.\nGET /metrics            Prometheus text. Requires the bearer token.\nother paths             MCP Streamable HTTP. Requires the bearer token.",
+          "arguments": [
+            {
+              "name": "N",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        }
+      ],
+      "commands": [
+        {
+          "name": "doctor",
+          "hidden": false
+        },
+        {
+          "name": "init",
+          "hidden": false
+        },
+        {
+          "name": "run",
+          "hidden": false,
+          "options": [
+            {
+              "name": "--start",
+              "recursive": false,
+              "hidden": false,
+              "description": "Index of the compile entry node, as listed by ListNodes. Required.",
+              "arguments": [
+                {
+                  "name": "INDEX",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  }
+                }
+              ]
+            },
+            {
+              "name": "--node-result",
+              "recursive": false,
+              "hidden": false,
+              "description": "Use the terminal role: compute the node at --start (and its ancestor cone)\ninstead of running the whole chain from it."
+            },
+            {
+              "name": "--output-tree",
+              "recursive": false,
+              "hidden": false,
+              "description": "Write the post-run graph to this path. The result names it as stateFile; the\nMCP client can adopt it with LoadArchive after an isolated run.",
+              "arguments": [
+                {
+                  "name": "PATH",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  }
+                }
+              ]
+            },
+            {
+              "name": "--seed",
+              "recursive": false,
+              "hidden": false,
+              "description": "Optional seed payload written to the session's Data.",
+              "arguments": [
+                {
+                  "name": "TEXT",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  }
+                }
+              ]
+            },
+            {
+              "name": "--timeout-ms",
+              "recursive": false,
+              "hidden": false,
+              "description": "Optional timeout. Omit to wait for the run to end.\ndoctor checks the runtime, archive/manifest parse, assembly files, plugin version drift (assembly metadata\nonly, no code is loaded), workspace containment, HTTP token presence and execution mode. It exits 0 when\nthere are no errors and 1 otherwise; warnings alone still exit 0.\nStartup config:\nSearch order is user config (~/.veloxdev/config.json), then the nearest project config found from the\nworking directory upward (veloxdev.json before .veloxdev/config.json in the same directory), then\n--config. Later sources win; command-line arguments beat all of them. Config path values resolve from\nthe config file's own directory, while CLI path arguments resolve from the working directory. Config\nfiles may contain // and /* */ comments and trailing commas; unknown keys are refused by name.\nThe user config and --config are trusted. The auto-discovered project config is untrusted unless\n--trust-project-config or VELOXDEV_TRUST_PROJECT_CONFIG=1 is set: its assemblies, restore, restoreSources,\nallowExecution, inProcessExecution, pluginAllowlist and pluginSigners keys are ignored otherwise, and\nthe ignored keys are reported on stderr and in doctor / ArchiveInfo diagnostics.\nThe archive manifest is a small JSON file:\n{\n\"assemblies\": [ \"lib/MyNodes.dll\" ],\n\"packages\": [\n{ \"id\": \"MyCompany.Nodes\", \"version\": \"1.2.3\", \"sha256\": \"...\", \"requireSignature\": true }\n],\n\"allowExecution\": false\n}\nAssembly paths are resolved relative to the manifest and may not escape its directory.\nLoading an assembly runs its code, so both the manifest and --assembly are privileged input.\nHTTP endpoints (--http):\nGET /health             200 {\"status\":\"ok\"}. Unauthenticated.\nGET /ready              200 while serving, 503 during shutdown. Unauthenticated.\nGET /metrics            Prometheus text. Requires the bearer token.\nother paths             MCP Streamable HTTP. Requires the bearer token.",
+              "arguments": [
+                {
+                  "name": "N",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "run",
+      "hidden": false,
+      "options": [
+        {
+          "name": "--config",
+          "recursive": false,
+          "hidden": false,
+          "description": "Load this startup config JSON on top of the discovered user/project configs.\nThe path is relative to the working directory. Command-line arguments still win.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--no-config",
+          "recursive": false,
+          "hidden": false,
+          "description": "Ignore every startup config file. Isolated workers pass this themselves.\n--trust-project-config Trust the auto-discovered project config's dangerous keys (assemblies, restore,\nallowExecution, inProcessExecution, pluginAllowlist, pluginSigners).\nVELOXDEV_TRUST_PROJECT_CONFIG=1 does the same. User config and --config are\nalways trusted.",
+          "arguments": [
+            {
+              "name": "NO_CONFIG",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--archive",
+          "recursive": false,
+          "hidden": false,
+          "description": "Workflow document produced by the library's serializer. Required.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--manifest",
+          "recursive": false,
+          "hidden": false,
+          "description": "Archive manifest. Defaults to <archive>.manifest.json when that file exists.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--assembly",
+          "recursive": false,
+          "hidden": false,
+          "description": "A dependency assembly to load before the document is read. Repeatable.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--restore",
+          "recursive": false,
+          "hidden": false,
+          "description": "Explicitly restore the manifest's `packages` from NuGet before loading.\nNever implicit; package code is not executed until loaded."
+        },
+        {
+          "name": "--restore-source",
+          "recursive": false,
+          "hidden": false,
+          "arguments": [
+            {
+              "name": "URL",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--verify-package-signatures",
+          "recursive": false,
+          "hidden": false,
+          "description": "Verify every restored .nupkg with `dotnet nuget verify --all` before loading.\nThe manifest can also set requireSignature on one package.",
+          "arguments": [
+            {
+              "name": "VERIFY_PACKAGE_SIGNATURES",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--strict-security",
+          "recursive": false,
+          "hidden": false,
+          "description": "Opt-in stricter profile: verify every restored package's signature (with --restore),\nrefuse --http-token on the command line, and require HTTPS when the HTTP host is\nnot loopback. Defaults stay unchanged."
+        },
+        {
+          "name": "--strict-plugin-versions",
+          "recursive": false,
+          "hidden": false,
+          "description": "Refuse to load a plugin whose VeloxDev.Core / Extensions.Agent / Extensions.Execution reference has a\ndifferent major version than the host. Default is to load it and warn.",
+          "arguments": [
+            {
+              "name": "STRICT_PLUGIN_VERSIONS",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--plugin-allowlist",
+          "recursive": false,
+          "hidden": false,
+          "description": "Trust plugin files only when their SHA-256 is in this host-side allowlist. The\narchive manifest is never a trust root. One 64-hex hash per line, optionally\nfollowed by a label; '#' comments and blank lines are ignored. Workspace-checked\nwith --workspace and required to exist. Applies to every plugin assembly and\nnative library the CLI loads, including transitive dependencies.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--plugin-signer",
+          "recursive": false,
+          "hidden": false,
+          "description": "Trust a plugin only when its Authenticode signer certificate matches this\nthumbprint. Repeatable; Windows only. With both options set, both checks\nmust pass. Without either option plugin files are loaded unverified, as before.",
+          "arguments": [
+            {
+              "name": "THUMBPRINT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--single-archive",
+          "recursive": false,
+          "hidden": false,
+          "description": "Serve exactly one document for the life of the process: LoadArchive is\nrefused, so runtime IDs remain stable. Start a new process per archive."
+        },
+        {
+          "name": "--no-assembly-copy",
+          "recursive": false,
+          "hidden": false,
+          "description": "Load dependency DLLs from their source directory instead of a per-process\ncopy. The default copy keeps the project's build output unlocked.",
+          "arguments": [
+            {
+              "name": "NO_ASSEMBLY_COPY",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--no-run-csv",
+          "recursive": false,
+          "hidden": false,
+          "description": "Do not write execution results to tasks/<task>/runs/<timestamp>.csv.\nThe CSV export is on by default."
+        },
+        {
+          "name": "--root-type",
+          "recursive": false,
+          "hidden": false,
+          "description": "Concrete tree type the document was serialized from, when it was not\nTreeDefaultViewModel (e.g. Demo.ViewModels.TreeViewModel). The manifest may\ncarry the same value as \"rootType\".",
+          "arguments": [
+            {
+              "name": "NAME",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--allow-execution",
+          "recursive": false,
+          "hidden": false,
+          "description": "Expose the tools that run node business code (mcp mode only)."
+        },
+        {
+          "name": "--allow-command",
+          "recursive": false,
+          "hidden": false,
+          "description": "Repeatable; mcp mode only. The command name may omit the \"Command\" suffix.",
+          "arguments": [
+            {
+              "name": "NAME",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--deny-tool",
+          "recursive": false,
+          "hidden": false,
+          "description": "Remove a tool from the MCP surface. Repeatable; takes precedence over --allow-tool.",
+          "arguments": [
+            {
+              "name": "NAME",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--allow-tool",
+          "recursive": false,
+          "hidden": false,
+          "description": "Expose only these tools. Repeatable; when present, every other tool is removed.",
+          "arguments": [
+            {
+              "name": "NAME",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--read-only",
+          "recursive": false,
+          "hidden": false,
+          "description": "Expose only read-only tools: mutation, layout, execution, redirect and the archive\nwrite/load/apply tools are removed. GetCapabilities reflects the effective surface."
+        },
+        {
+          "name": "--http",
+          "recursive": false,
+          "hidden": false,
+          "description": "Serve MCP over Streamable HTTP/SSE instead of stdio."
+        },
+        {
+          "name": "--http-host",
+          "recursive": false,
+          "hidden": false,
+          "description": "Interface to bind (default 127.0.0.1). Binding a non-loopback address exposes the\nunauthenticated /health and /ready endpoints; put TLS and a proxy in front.",
+          "arguments": [
+            {
+              "name": "HOST",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--http-port",
+          "recursive": false,
+          "hidden": false,
+          "description": "HTTP(S) port (default 8787).",
+          "arguments": [
+            {
+              "name": "N",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--http-token",
+          "recursive": false,
+          "hidden": false,
+          "description": "Bearer token for HTTP. Lower precedence than --http-token-file and\nVELOXDEV_MCP_TOKEN. Passing it on the command line warns on stderr: the value is\nvisible in the process list.",
+          "arguments": [
+            {
+              "name": "TOKEN",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--http-token-file",
+          "recursive": false,
+          "hidden": false,
+          "description": "Read the bearer token from the first non-empty line. Precedence:\nfile > VELOXDEV_MCP_TOKEN > --http-token. Required for --http unless one is set.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--http-max-body-bytes",
+          "recursive": false,
+          "hidden": false,
+          "description": "Largest request body Kestrel accepts (default 4194304 = 4 MiB).",
+          "arguments": [
+            {
+              "name": "N",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--http-rate-limit",
+          "recursive": false,
+          "hidden": false,
+          "description": "Requests per minute per remote IP on the MCP endpoint (default 0 = off).\n/health and /ready are exempt.",
+          "arguments": [
+            {
+              "name": "N",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--http-cert",
+          "recursive": false,
+          "hidden": false,
+          "description": "PKCS#12 certificate; when set the server uses HTTPS instead of HTTP.",
+          "arguments": [
+            {
+              "name": "PFX",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--http-cert-password",
+          "recursive": false,
+          "hidden": false,
+          "description": "Password for --http-cert.",
+          "arguments": [
+            {
+              "name": "PWD",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--http-cert-pem",
+          "recursive": false,
+          "hidden": false,
+          "description": "PEM certificate chain for HTTPS; requires --http-key-pem.",
+          "arguments": [
+            {
+              "name": "PEM",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--http-key-pem",
+          "recursive": false,
+          "hidden": false,
+          "description": "PEM private key that goes with --http-cert-pem.\n--in-process-execution DEBUG/CONTROLLED HOST ONLY. Run node code inside the MCP server instead of a\nchild process. The handle/pause/status tools are available in isolated mode\ntoo; this flag only removes crash isolation. Never use for untrusted nodes.",
+          "arguments": [
+            {
+              "name": "KEY",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--redirect-on-error",
+          "recursive": false,
+          "hidden": false,
+          "description": "Host-level fallback for a node that reports an error but does not implement\nIRedirectable: re-run from this upstream node. 0-based ListNodes index.",
+          "arguments": [
+            {
+              "name": "INDEX",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--checkpoint-file",
+          "recursive": false,
+          "hidden": false,
+          "description": "Keep run checkpoints in this file instead of memory. Passed to isolated workers\nas well as used by in-process execution; a continuation survives the process.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--log-file",
+          "recursive": false,
+          "hidden": false,
+          "description": "Append every run's log lines to this file. The run result then names it as\nlogFile instead of relying on the in-memory tail.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--log-level",
+          "recursive": false,
+          "hidden": false,
+          "description": "Minimum CLI log level on stderr (default warn, which keeps stdio quiet).",
+          "arguments": [
+            {
+              "name": "LOG_LEVEL",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--log-format",
+          "recursive": false,
+          "hidden": false,
+          "description": "CLI log format on stderr (default text). JSON lines carry ts, level, event and fields.",
+          "arguments": [
+            {
+              "name": "LOG_FORMAT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--metrics",
+          "recursive": false,
+          "hidden": false,
+          "description": "Expose GetMetrics over MCP. --http enables metrics automatically."
+        },
+        {
+          "name": "--audit-file",
+          "recursive": false,
+          "hidden": false,
+          "description": "Append every tool audit entry as JSONL and flush after each call. GetAuditLog\nstill reads the in-memory ring.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--workspace",
+          "recursive": false,
+          "hidden": false,
+          "description": "Restrict every file path this process reads or writes (archive, manifest,\nassemblies, checkpoint, log, SaveArchive) to this existing directory.",
+          "arguments": [
+            {
+              "name": "DIR",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--json",
+          "recursive": false,
+          "hidden": false,
+          "description": "doctor only: print the report as one JSON object."
+        },
+        {
+          "name": "--max-concurrent-runs",
+          "recursive": false,
+          "hidden": false,
+          "description": "How many isolated worker processes may run at once (default 2; 0 = unlimited).\nExcess calls wait for a slot.",
+          "arguments": [
+            {
+              "name": "N",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--worker-kill-grace-ms",
+          "recursive": false,
+          "hidden": false,
+          "description": "Extra time after a run's timeout before the server kills the worker (default\n5000). Tests and tightly controlled hosts can lower it.",
+          "arguments": [
+            {
+              "name": "N",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--worker-max-memory-mb",
+          "recursive": false,
+          "hidden": false,
+          "description": "Set DOTNET_GCHeapHardLimit on worker processes (hex bytes). Omit for the runtime default.",
+          "arguments": [
+            {
+              "name": "N",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--max-result-chars",
+          "recursive": false,
+          "hidden": false,
+          "description": "(0 = no CLI cap; the library's own native cap still applies).",
+          "arguments": [
+            {
+              "name": "N",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--save-lock-timeout-ms",
+          "recursive": false,
+          "hidden": false,
+          "description": "How long SaveArchive waits for <archive>.lock before failing (default 10000).",
+          "arguments": [
+            {
+              "name": "N",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--force",
+          "recursive": false,
+          "hidden": false,
+          "description": "init only: replace an existing archive/manifest."
+        },
+        {
+          "name": "--help",
+          "recursive": false,
+          "hidden": false,
+          "description": "Show this text.",
+          "aliases": [
+            "-h"
+          ]
+        },
+        {
+          "name": "--version",
+          "recursive": false,
+          "hidden": false,
+          "description": "Print the CLI informational version and exit.",
+          "aliases": [
+            "-v"
+          ]
+        },
+        {
+          "name": "--start",
+          "recursive": false,
+          "hidden": false,
+          "description": "Index of the compile entry node, as listed by ListNodes. Required.",
+          "arguments": [
+            {
+              "name": "INDEX",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--node-result",
+          "recursive": false,
+          "hidden": false,
+          "description": "Use the terminal role: compute the node at --start (and its ancestor cone)\ninstead of running the whole chain from it."
+        },
+        {
+          "name": "--output-tree",
+          "recursive": false,
+          "hidden": false,
+          "description": "Write the post-run graph to this path. The result names it as stateFile; the\nMCP client can adopt it with LoadArchive after an isolated run.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--seed",
+          "recursive": false,
+          "hidden": false,
+          "description": "Optional seed payload written to the session's Data.",
+          "arguments": [
+            {
+              "name": "TEXT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--timeout-ms",
+          "recursive": false,
+          "hidden": false,
+          "description": "Optional timeout. Omit to wait for the run to end.\ndoctor checks the runtime, archive/manifest parse, assembly files, plugin version drift (assembly metadata\nonly, no code is loaded), workspace containment, HTTP token presence and execution mode. It exits 0 when\nthere are no errors and 1 otherwise; warnings alone still exit 0.\nStartup config:\nSearch order is user config (~/.veloxdev/config.json), then the nearest project config found from the\nworking directory upward (veloxdev.json before .veloxdev/config.json in the same directory), then\n--config. Later sources win; command-line arguments beat all of them. Config path values resolve from\nthe config file's own directory, while CLI path arguments resolve from the working directory. Config\nfiles may contain // and /* */ comments and trailing commas; unknown keys are refused by name.\nThe user config and --config are trusted. The auto-discovered project config is untrusted unless\n--trust-project-config or VELOXDEV_TRUST_PROJECT_CONFIG=1 is set: its assemblies, restore, restoreSources,\nallowExecution, inProcessExecution, pluginAllowlist and pluginSigners keys are ignored otherwise, and\nthe ignored keys are reported on stderr and in doctor / ArchiveInfo diagnostics.\nThe archive manifest is a small JSON file:\n{\n\"assemblies\": [ \"lib/MyNodes.dll\" ],\n\"packages\": [\n{ \"id\": \"MyCompany.Nodes\", \"version\": \"1.2.3\", \"sha256\": \"...\", \"requireSignature\": true }\n],\n\"allowExecution\": false\n}\nAssembly paths are resolved relative to the manifest and may not escape its directory.\nLoading an assembly runs its code, so both the manifest and --assembly are privileged input.\nHTTP endpoints (--http):\nGET /health             200 {\"status\":\"ok\"}. Unauthenticated.\nGET /ready              200 while serving, 503 during shutdown. Unauthenticated.\nGET /metrics            Prometheus text. Requires the bearer token.\nother paths             MCP Streamable HTTP. Requires the bearer token.",
+          "arguments": [
+            {
+              "name": "N",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        }
+      ],
+      "commands": [
+        {
+          "name": "doctor",
+          "hidden": false
+        },
+        {
+          "name": "init",
+          "hidden": false
+        },
+        {
           "name": "mcp",
           "hidden": false
         }
@@ -688,6 +3266,38 @@
     }
   ],
   "options": [
+    {
+      "name": "--config",
+      "recursive": false,
+      "hidden": false,
+      "description": "Load this startup config JSON on top of the discovered user/project configs.\nThe path is relative to the working directory. Command-line arguments still win.",
+      "arguments": [
+        {
+          "name": "PATH",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--no-config",
+      "recursive": false,
+      "hidden": false,
+      "description": "Ignore every startup config file. Isolated workers pass this themselves.\n--trust-project-config Trust the auto-discovered project config's dangerous keys (assemblies, restore,\nallowExecution, inProcessExecution, pluginAllowlist, pluginSigners).\nVELOXDEV_TRUST_PROJECT_CONFIG=1 does the same. User config and --config are\nalways trusted.",
+      "arguments": [
+        {
+          "name": "NO_CONFIG",
+          "required": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      ]
+    },
     {
       "name": "--archive",
       "recursive": false,
@@ -737,16 +3347,91 @@
       ]
     },
     {
+      "name": "--restore",
+      "recursive": false,
+      "hidden": false,
+      "description": "Explicitly restore the manifest's `packages` from NuGet before loading.\nNever implicit; package code is not executed until loaded."
+    },
+    {
+      "name": "--restore-source",
+      "recursive": false,
+      "hidden": false,
+      "arguments": [
+        {
+          "name": "URL",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--verify-package-signatures",
+      "recursive": false,
+      "hidden": false,
+      "description": "Verify every restored .nupkg with `dotnet nuget verify --all` before loading.\nThe manifest can also set requireSignature on one package.",
+      "arguments": [
+        {
+          "name": "VERIFY_PACKAGE_SIGNATURES",
+          "required": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--strict-security",
+      "recursive": false,
+      "hidden": false,
+      "description": "Opt-in stricter profile: verify every restored package's signature (with --restore),\nrefuse --http-token on the command line, and require HTTPS when the HTTP host is\nnot loopback. Defaults stay unchanged."
+    },
+    {
       "name": "--strict-plugin-versions",
       "recursive": false,
       "hidden": false,
-      "description": "Refuse to load a plugin whose VeloxDev.Core / Core.Extension reference has a\ndifferent major version than the host. Default is to load it and warn.",
+      "description": "Refuse to load a plugin whose VeloxDev.Core / Extensions.Agent / Extensions.Execution reference has a\ndifferent major version than the host. Default is to load it and warn.",
       "arguments": [
         {
           "name": "STRICT_PLUGIN_VERSIONS",
           "required": false,
           "arity": {
             "minimum": 0,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--plugin-allowlist",
+      "recursive": false,
+      "hidden": false,
+      "description": "Trust plugin files only when their SHA-256 is in this host-side allowlist. The\narchive manifest is never a trust root. One 64-hex hash per line, optionally\nfollowed by a label; '#' comments and blank lines are ignored. Workspace-checked\nwith --workspace and required to exist. Applies to every plugin assembly and\nnative library the CLI loads, including transitive dependencies.",
+      "arguments": [
+        {
+          "name": "PATH",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--plugin-signer",
+      "recursive": false,
+      "hidden": false,
+      "description": "Trust a plugin only when its Authenticode signer certificate matches this\nthumbprint. Repeatable; Windows only. With both options set, both checks\nmust pass. Without either option plugin files are loaded unverified, as before.",
+      "arguments": [
+        {
+          "name": "THUMBPRINT",
+          "required": true,
+          "arity": {
+            "minimum": 1,
             "maximum": 1
           }
         }
@@ -800,7 +3485,227 @@
       "name": "--allow-execution",
       "recursive": false,
       "hidden": false,
-      "description": "Expose the tools that run node business code (mcp mode only).\n--in-process-execution Run node code inside the MCP server instead of a child process. Faster and\nenables the handle/pause/status tools, but a hanging or crashing node takes\nthe server down with it."
+      "description": "Expose the tools that run node business code (mcp mode only)."
+    },
+    {
+      "name": "--allow-command",
+      "recursive": false,
+      "hidden": false,
+      "description": "Repeatable; mcp mode only. The command name may omit the \"Command\" suffix.",
+      "arguments": [
+        {
+          "name": "NAME",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--deny-tool",
+      "recursive": false,
+      "hidden": false,
+      "description": "Remove a tool from the MCP surface. Repeatable; takes precedence over --allow-tool.",
+      "arguments": [
+        {
+          "name": "NAME",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--allow-tool",
+      "recursive": false,
+      "hidden": false,
+      "description": "Expose only these tools. Repeatable; when present, every other tool is removed.",
+      "arguments": [
+        {
+          "name": "NAME",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--read-only",
+      "recursive": false,
+      "hidden": false,
+      "description": "Expose only read-only tools: mutation, layout, execution, redirect and the archive\nwrite/load/apply tools are removed. GetCapabilities reflects the effective surface."
+    },
+    {
+      "name": "--http",
+      "recursive": false,
+      "hidden": false,
+      "description": "Serve MCP over Streamable HTTP/SSE instead of stdio."
+    },
+    {
+      "name": "--http-host",
+      "recursive": false,
+      "hidden": false,
+      "description": "Interface to bind (default 127.0.0.1). Binding a non-loopback address exposes the\nunauthenticated /health and /ready endpoints; put TLS and a proxy in front.",
+      "arguments": [
+        {
+          "name": "HOST",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--http-port",
+      "recursive": false,
+      "hidden": false,
+      "description": "HTTP(S) port (default 8787).",
+      "arguments": [
+        {
+          "name": "N",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--http-token",
+      "recursive": false,
+      "hidden": false,
+      "description": "Bearer token for HTTP. Lower precedence than --http-token-file and\nVELOXDEV_MCP_TOKEN. Passing it on the command line warns on stderr: the value is\nvisible in the process list.",
+      "arguments": [
+        {
+          "name": "TOKEN",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--http-token-file",
+      "recursive": false,
+      "hidden": false,
+      "description": "Read the bearer token from the first non-empty line. Precedence:\nfile > VELOXDEV_MCP_TOKEN > --http-token. Required for --http unless one is set.",
+      "arguments": [
+        {
+          "name": "PATH",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--http-max-body-bytes",
+      "recursive": false,
+      "hidden": false,
+      "description": "Largest request body Kestrel accepts (default 4194304 = 4 MiB).",
+      "arguments": [
+        {
+          "name": "N",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--http-rate-limit",
+      "recursive": false,
+      "hidden": false,
+      "description": "Requests per minute per remote IP on the MCP endpoint (default 0 = off).\n/health and /ready are exempt.",
+      "arguments": [
+        {
+          "name": "N",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--http-cert",
+      "recursive": false,
+      "hidden": false,
+      "description": "PKCS#12 certificate; when set the server uses HTTPS instead of HTTP.",
+      "arguments": [
+        {
+          "name": "PFX",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--http-cert-password",
+      "recursive": false,
+      "hidden": false,
+      "description": "Password for --http-cert.",
+      "arguments": [
+        {
+          "name": "PWD",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--http-cert-pem",
+      "recursive": false,
+      "hidden": false,
+      "description": "PEM certificate chain for HTTPS; requires --http-key-pem.",
+      "arguments": [
+        {
+          "name": "PEM",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--http-key-pem",
+      "recursive": false,
+      "hidden": false,
+      "description": "PEM private key that goes with --http-cert-pem.\n--in-process-execution DEBUG/CONTROLLED HOST ONLY. Run node code inside the MCP server instead of a\nchild process. The handle/pause/status tools are available in isolated mode\ntoo; this flag only removes crash isolation. Never use for untrusted nodes.",
+      "arguments": [
+        {
+          "name": "KEY",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ]
     },
     {
       "name": "--redirect-on-error",
@@ -822,7 +3727,7 @@
       "name": "--checkpoint-file",
       "recursive": false,
       "hidden": false,
-      "description": "Keep run checkpoints in this file instead of memory, so a continuation survives\nthe process. In-process execution only.",
+      "description": "Keep run checkpoints in this file instead of memory. Passed to isolated workers\nas well as used by in-process execution; a continuation survives the process.",
       "arguments": [
         {
           "name": "PATH",
@@ -851,6 +3756,60 @@
       ]
     },
     {
+      "name": "--log-level",
+      "recursive": false,
+      "hidden": false,
+      "description": "Minimum CLI log level on stderr (default warn, which keeps stdio quiet).",
+      "arguments": [
+        {
+          "name": "LOG_LEVEL",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--log-format",
+      "recursive": false,
+      "hidden": false,
+      "description": "CLI log format on stderr (default text). JSON lines carry ts, level, event and fields.",
+      "arguments": [
+        {
+          "name": "LOG_FORMAT",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--metrics",
+      "recursive": false,
+      "hidden": false,
+      "description": "Expose GetMetrics over MCP. --http enables metrics automatically."
+    },
+    {
+      "name": "--audit-file",
+      "recursive": false,
+      "hidden": false,
+      "description": "Append every tool audit entry as JSONL and flush after each call. GetAuditLog\nstill reads the in-memory ring.",
+      "arguments": [
+        {
+          "name": "PATH",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
       "name": "--workspace",
       "recursive": false,
       "hidden": false,
@@ -865,6 +3824,12 @@
           }
         }
       ]
+    },
+    {
+      "name": "--json",
+      "recursive": false,
+      "hidden": false,
+      "description": "doctor only: print the report as one JSON object."
     },
     {
       "name": "--max-concurrent-runs",
@@ -899,12 +3864,75 @@
       ]
     },
     {
+      "name": "--worker-max-memory-mb",
+      "recursive": false,
+      "hidden": false,
+      "description": "Set DOTNET_GCHeapHardLimit on worker processes (hex bytes). Omit for the runtime default.",
+      "arguments": [
+        {
+          "name": "N",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--max-result-chars",
+      "recursive": false,
+      "hidden": false,
+      "description": "(0 = no CLI cap; the library's own native cap still applies).",
+      "arguments": [
+        {
+          "name": "N",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--save-lock-timeout-ms",
+      "recursive": false,
+      "hidden": false,
+      "description": "How long SaveArchive waits for <archive>.lock before failing (default 10000).",
+      "arguments": [
+        {
+          "name": "N",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--force",
+      "recursive": false,
+      "hidden": false,
+      "description": "init only: replace an existing archive/manifest."
+    },
+    {
       "name": "--help",
       "recursive": false,
       "hidden": false,
       "description": "Show this text.",
       "aliases": [
         "-h"
+      ]
+    },
+    {
+      "name": "--version",
+      "recursive": false,
+      "hidden": false,
+      "description": "Print the CLI informational version and exit.",
+      "aliases": [
+        "-v"
       ]
     },
     {
@@ -965,7 +3993,7 @@
       "name": "--timeout-ms",
       "recursive": false,
       "hidden": false,
-      "description": "Optional timeout. Omit to wait for the run to end.\nThe archive manifest is a small JSON file:\n{\n\"assemblies\": [ \"lib/MyNodes.dll\" ],\n\"allowExecution\": false\n}\nAssembly paths are resolved relative to the manifest and may not escape its directory.\nLoading an assembly runs its code, so both the manifest and --assembly are privileged input.",
+      "description": "Optional timeout. Omit to wait for the run to end.\ndoctor checks the runtime, archive/manifest parse, assembly files, plugin version drift (assembly metadata\nonly, no code is loaded), workspace containment, HTTP token presence and execution mode. It exits 0 when\nthere are no errors and 1 otherwise; warnings alone still exit 0.\nStartup config:\nSearch order is user config (~/.veloxdev/config.json), then the nearest project config found from the\nworking directory upward (veloxdev.json before .veloxdev/config.json in the same directory), then\n--config. Later sources win; command-line arguments beat all of them. Config path values resolve from\nthe config file's own directory, while CLI path arguments resolve from the working directory. Config\nfiles may contain // and /* */ comments and trailing commas; unknown keys are refused by name.\nThe user config and --config are trusted. The auto-discovered project config is untrusted unless\n--trust-project-config or VELOXDEV_TRUST_PROJECT_CONFIG=1 is set: its assemblies, restore, restoreSources,\nallowExecution, inProcessExecution, pluginAllowlist and pluginSigners keys are ignored otherwise, and\nthe ignored keys are reported on stderr and in doctor / ArchiveInfo diagnostics.\nThe archive manifest is a small JSON file:\n{\n\"assemblies\": [ \"lib/MyNodes.dll\" ],\n\"packages\": [\n{ \"id\": \"MyCompany.Nodes\", \"version\": \"1.2.3\", \"sha256\": \"...\", \"requireSignature\": true }\n],\n\"allowExecution\": false\n}\nAssembly paths are resolved relative to the manifest and may not escape its directory.\nLoading an assembly runs its code, so both the manifest and --assembly are privileged input.\nHTTP endpoints (--http):\nGET /health             200 {\"status\":\"ok\"}. Unauthenticated.\nGET /ready              200 while serving, 503 during shutdown. Unauthenticated.\nGET /metrics            Prometheus text. Requires the bearer token.\nother paths             MCP Streamable HTTP. Requires the bearer token.",
       "arguments": [
         {
           "name": "N",
