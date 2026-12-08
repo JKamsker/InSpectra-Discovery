@@ -2,16 +2,146 @@
   "opencli": "0.1-draft",
   "info": {
     "title": "judy: search relevance judgements, metrics and LLM judging",
-    "version": "0.5.1",
+    "version": "0.15.0",
     "description": "Run judged queries against a search target, score them (nDCG, MRR, ERR, Success@k), compare a baseline with a candidate, and label unjudged results with an LLM."
   },
   "x-inspectra": {
     "artifactSource": "crawled-from-help",
     "generator": "InSpectra.Gen",
-    "helpDocumentCount": 10,
+    "helpDocumentCount": 19,
     "cliParsedTitle": "judy"
   },
   "commands": [
+    {
+      "name": "add",
+      "hidden": false,
+      "description": "Add one query to a judgement set. Name the right pages with\n--match and judy checks each id against the index, then writes the\nquery with those pages rated 3. Leave --match out when you do not\nknow the page: judy writes the query unrated, searches every\ntarget for it and lists the pooled results with each target's\nrank, to pick from or to have a model grade. The file is extended\nas text, so its comments stay. No model call.",
+      "options": [
+        {
+          "name": "--help",
+          "recursive": false,
+          "hidden": false,
+          "description": "Show help.",
+          "aliases": [
+            "-h"
+          ]
+        },
+        {
+          "name": "--set",
+          "recursive": false,
+          "hidden": false,
+          "description": "The judgement set: a file, or its name without .judgements.yaml.",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--match",
+          "recursive": false,
+          "hidden": false,
+          "description": "[repeatable] The id of a page that answers it (repeatable). Checked against the index before anything is written. [default: null]",
+          "arguments": [
+            {
+              "name": "VALUES",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--id",
+          "recursive": false,
+          "hidden": false,
+          "description": "The query's id. Defaults to the query text. [default: null]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--config",
+          "recursive": false,
+          "hidden": false,
+          "description": "The configuration file. Defaults to judy.yaml in the current folder. [default: null]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--target",
+          "recursive": false,
+          "hidden": false,
+          "description": "[repeatable] With no --match: the targets to search (repeatable). Defaults to the ones the set's gates name, else all. [default: null]",
+          "arguments": [
+            {
+              "name": "VALUES",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--pool",
+          "recursive": false,
+          "hidden": false,
+          "description": "With no --match: how many results of each target to list. [default: 5]",
+          "arguments": [
+            {
+              "name": "INT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--no-check",
+          "recursive": false,
+          "hidden": false,
+          "description": "Add the ids without looking them up."
+        }
+      ],
+      "arguments": [
+        {
+          "name": "QUERY",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          },
+          "description": "The query, as a user types it."
+        }
+      ]
+    },
     {
       "name": "compare",
       "hidden": false,
@@ -411,6 +541,140 @@
       ]
     },
     {
+      "name": "experiment",
+      "hidden": false,
+      "description": "The one way to try a change. start runs every set on every target\nand records it as the baseline; change the search; check runs\neverything again, pairs each query with itself and says whether\nanything got significantly worse or a gate broke; adopt keeps the\nchange (the new results become the baselines) and reject drops it.\nBoth write .judy/journal.md. No model call.",
+      "options": [
+        {
+          "name": "--help",
+          "recursive": false,
+          "hidden": false,
+          "description": "Show help.",
+          "aliases": [
+            "-h"
+          ]
+        },
+        {
+          "name": "--note",
+          "recursive": false,
+          "hidden": false,
+          "description": "With adopt or reject: why, for the journal. [default: null]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--directory",
+          "recursive": false,
+          "hidden": false,
+          "description": "The folder with the *.judgements.yaml files. Defaults to the folder of the configuration file. [default: null]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--target",
+          "recursive": false,
+          "hidden": false,
+          "description": "[repeatable] Run these targets instead of the ones each set's gates name (repeatable). [default: null]",
+          "arguments": [
+            {
+              "name": "VALUES",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--config",
+          "recursive": false,
+          "hidden": false,
+          "description": "The configuration file. Defaults to judy.yaml in the current folder. [default: null]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--metric",
+          "recursive": false,
+          "hidden": false,
+          "description": "With start: the metric to compare. [default: ndcg@10]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--concurrency",
+          "recursive": false,
+          "hidden": false,
+          "description": "How many queries run at once. [default: 4]",
+          "arguments": [
+            {
+              "name": "INT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        }
+      ],
+      "arguments": [
+        {
+          "name": "ACTION",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          },
+          "description": "start, check, adopt or reject."
+        },
+        {
+          "name": "TITLE",
+          "required": false,
+          "hidden": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          },
+          "description": "With start: what you are about to change. [default: null]"
+        }
+      ]
+    },
+    {
       "name": "grade",
       "hidden": false,
       "description": "Check the answers a system recorded for a judgement set. Two\nchecks need no model: the share of each query's relevant documents\nthat was in the context sent to the model (recall), and whether\nevery cited document was in the context (citations). An LLM grader\nchecks each must_include fact (facts), each must_not claim (clean)\nand the declining of a query with answerable: false (abstain). It\nsees only the answer and one fact or claim, or the question and\nthe answer, never the context, the ranks or the scores. Verdicts\nare cached in {set}.grades.yaml and an answer that did not change\nis not graded again. Writes {set}.{target}.grade.results.yaml.\nExit 1 when a gate on an answer metric is breached, 3 when an\nanswer is missing, generation failed or a grading call failed.\nGates on ranking metrics are not checked here.",
@@ -611,6 +875,376 @@
       ]
     },
     {
+      "name": "guide",
+      "hidden": false,
+      "description": "Walk from an index to a search you can trust, one step at a time:\nset up, write queries, have a model rate the pages and approve\nthem, then improve. Run it again at any time: it reads your files\nto see where you are, so it also works on a project that is\nalready set up. It asks before every model call and before it asks\nthe Elastic docs anything.",
+      "options": [
+        {
+          "name": "--help",
+          "recursive": false,
+          "hidden": false,
+          "description": "Show help.",
+          "aliases": [
+            "-h"
+          ]
+        },
+        {
+          "name": "--plain",
+          "recursive": false,
+          "hidden": false,
+          "description": "Plain text, one question per line, even at a terminal."
+        }
+      ],
+      "arguments": [
+        {
+          "name": "DIRECTORY",
+          "required": false,
+          "hidden": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          },
+          "description": "The project folder. Defaults to the current folder. [default: null]"
+        }
+      ]
+    },
+    {
+      "name": "improve",
+      "hidden": false,
+      "description": "Print the plan an expert would follow: settle what makes the\nnumbers untrustworthy (judge, review), find the biggest group of\nreal misses, diagnose it, tune or change, then try the change with\njudy experiment. Each step says whether it costs model calls or\nneeds a person. It runs the sets to read the state, runs none of\nthe steps and calls no model.",
+      "options": [
+        {
+          "name": "--help",
+          "recursive": false,
+          "hidden": false,
+          "description": "Show help.",
+          "aliases": [
+            "-h"
+          ]
+        },
+        {
+          "name": "--target",
+          "recursive": false,
+          "hidden": false,
+          "description": "[repeatable] Run these targets instead of the ones each set's gates name (repeatable). [default: null]",
+          "arguments": [
+            {
+              "name": "VALUES",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--config",
+          "recursive": false,
+          "hidden": false,
+          "description": "The configuration file. Defaults to judy.yaml in the current folder. [default: null]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--format",
+          "recursive": false,
+          "hidden": false,
+          "description": "text (the default) or json. [default: text]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--concurrency",
+          "recursive": false,
+          "hidden": false,
+          "description": "How many queries run at once. [default: 4]",
+          "arguments": [
+            {
+              "name": "INT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--run",
+          "recursive": false,
+          "hidden": false,
+          "description": "After printing the plan, run the free steps at its start (searches only, no model call) and stop at the first step that spends money, needs a person or has a placeholder."
+        }
+      ],
+      "arguments": [
+        {
+          "name": "DIRECTORY",
+          "required": false,
+          "hidden": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          },
+          "description": "The folder with the *.judgements.yaml files. Defaults to the folder of the configuration file. [default: null]"
+        }
+      ]
+    },
+    {
+      "name": "init",
+      "hidden": false,
+      "description": "Start from an index: read its mapping and write a starter\njudy.yaml with a lexical target (and a semantic one when the index\nhas a semantic_text field), the query templates, and notes on what\nwas assumed. With --queries it also turns a search log into the\nfirst set; otherwise see judy synthesize --index. The url and key\nstay as env: references, so nothing secret is written.",
+      "options": [
+        {
+          "name": "--help",
+          "recursive": false,
+          "hidden": false,
+          "description": "Show help.",
+          "aliases": [
+            "-h"
+          ]
+        },
+        {
+          "name": "--url",
+          "recursive": false,
+          "hidden": false,
+          "description": "The cluster URL, as env:NAME or a literal. Defaults to env:ES_URL. [default: null]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--api-key",
+          "recursive": false,
+          "hidden": false,
+          "description": "The API key, as env:NAME. Defaults to env:ES_API_KEY. [default: null]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--cluster-name",
+          "recursive": false,
+          "hidden": false,
+          "description": "The name of the cluster in the configuration. [default: live]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--mapping-file",
+          "recursive": false,
+          "hidden": false,
+          "description": "A saved response of GET {index}/_mapping, instead of asking the cluster. [default: null]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--directory",
+          "recursive": false,
+          "hidden": false,
+          "description": "Where to write judy.yaml and queries/. Defaults to the current folder. [default: null]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--force",
+          "recursive": false,
+          "hidden": false,
+          "description": "Replace an existing judy.yaml."
+        },
+        {
+          "name": "--queries",
+          "recursive": false,
+          "hidden": false,
+          "description": "A search log (see judy import queries) to turn into the first judgement set, named after the index. [default: null]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        }
+      ],
+      "arguments": [
+        {
+          "name": "INDEX",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          },
+          "description": "The index, alias or data stream to search."
+        }
+      ]
+    },
+    {
+      "name": "issues",
+      "hidden": false,
+      "description": "Group the real misses of every set and target into issues, the\ncostliest first. A miss is real when it is not stale, pending\nreview or hiding behind unrated pages. Groups are by cause (not\nretrieved, ranked low) and by how the query is written (names,\nquestions, one word...). Each issue ends with the diagnose command\nfor its worst cell. No model call.",
+      "options": [
+        {
+          "name": "--help",
+          "recursive": false,
+          "hidden": false,
+          "description": "Show help.",
+          "aliases": [
+            "-h"
+          ]
+        },
+        {
+          "name": "--target",
+          "recursive": false,
+          "hidden": false,
+          "description": "[repeatable] Run these targets instead of the ones each set's gates name (repeatable). [default: null]",
+          "arguments": [
+            {
+              "name": "VALUES",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--config",
+          "recursive": false,
+          "hidden": false,
+          "description": "The configuration file. Defaults to judy.yaml in the current folder. [default: null]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--format",
+          "recursive": false,
+          "hidden": false,
+          "description": "text (the default) or json. [default: text]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--max-issues",
+          "recursive": false,
+          "hidden": false,
+          "description": "How many issues to list in the text. [default: 8]",
+          "arguments": [
+            {
+              "name": "INT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--concurrency",
+          "recursive": false,
+          "hidden": false,
+          "description": "How many queries run at once. [default: 4]",
+          "arguments": [
+            {
+              "name": "INT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        }
+      ],
+      "arguments": [
+        {
+          "name": "DIRECTORY",
+          "required": false,
+          "hidden": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          },
+          "description": "The folder with the *.judgements.yaml files. Defaults to the folder of the configuration file. [default: null]"
+        }
+      ]
+    },
+    {
       "name": "judge",
       "hidden": false,
       "description": "Have the LLM label the unjudged documents a target returns, and\nrecord them in {set}.llm.yaml. The model sees the query, the\nintent and the document text, never the search request, scores or\nranks.",
@@ -628,10 +1262,10 @@
           "name": "--target",
           "recursive": false,
           "hidden": false,
-          "description": "The target to search with.",
+          "description": "[repeatable] The target to search with. Repeat it to pool several targets: the model labels the union of their results, once. [default: null]",
           "arguments": [
             {
-              "name": "STRING",
+              "name": "VALUES",
               "required": true,
               "arity": {
                 "minimum": 1,
@@ -639,6 +1273,12 @@
               }
             }
           ]
+        },
+        {
+          "name": "--pool",
+          "recursive": false,
+          "hidden": false,
+          "description": "Pool every target in the configuration (those with a name, not a pattern)."
         },
         {
           "name": "--config",
@@ -947,6 +1587,50 @@
           "aliases": [
             "-h"
           ]
+        },
+        {
+          "name": "--calibrate",
+          "recursive": false,
+          "hidden": false,
+          "description": "Review a stratified sample of the labels nobody has looked at, then report how often you agreed with the model per grade. Says which grades are safe to approve in bulk."
+        },
+        {
+          "name": "--sample",
+          "recursive": false,
+          "hidden": false,
+          "description": "With --calibrate: how many labels to review. [default: 30]",
+          "arguments": [
+            {
+              "name": "INT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--approve-grade",
+          "recursive": false,
+          "hidden": false,
+          "description": "Approve every unreviewed label of this grade. Needs enough reviewed labels with 95% agreement, unless --force. [default: default]",
+          "arguments": [
+            {
+              "name": "VALUE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--force",
+          "recursive": false,
+          "hidden": false,
+          "description": "With --approve-grade: approve without the agreement."
         }
       ],
       "arguments": [
@@ -1157,9 +1841,9 @@
       ]
     },
     {
-      "name": "suggest",
+      "name": "status",
       "hidden": false,
-      "description": "Have an LLM propose variants of a dsl or esql target's template,\nrun each against the set and compare it with the current one. The\nmodel only sees queries outside the holdout, so the holdout shows\nwhether a gain carries over. Variants are written next to the set;\nnothing in your configuration changes.",
+      "description": "Show every judgement set in a folder against the targets that\napply to it as one matrix (success@1, a metric, the unjudged\nshare, the misses by cause), then the health lines: what makes the\nnumbers untrustworthy, each with the command that fixes it. Sends\nno model call. Start here when you do not know which set to look\nat.",
       "options": [
         {
           "name": "--help",
@@ -1174,7 +1858,115 @@
           "name": "--target",
           "recursive": false,
           "hidden": false,
-          "description": "A dsl or esql target.",
+          "description": "[repeatable] Run these targets instead of the ones each set's gates name (repeatable). [default: null]",
+          "arguments": [
+            {
+              "name": "VALUES",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--config",
+          "recursive": false,
+          "hidden": false,
+          "description": "The configuration file. Defaults to judy.yaml in the current folder. [default: null]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--metric",
+          "recursive": false,
+          "hidden": false,
+          "description": "The metric to show beside success@1. [default: ndcg@10]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--format",
+          "recursive": false,
+          "hidden": false,
+          "description": "text (the default) or json. [default: text]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--concurrency",
+          "recursive": false,
+          "hidden": false,
+          "description": "How many queries run at once. [default: 4]",
+          "arguments": [
+            {
+              "name": "INT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        }
+      ],
+      "arguments": [
+        {
+          "name": "DIRECTORY",
+          "required": false,
+          "hidden": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          },
+          "description": "The folder with the *.judgements.yaml files. Defaults to the folder of the configuration file. [default: null]"
+        }
+      ]
+    },
+    {
+      "name": "suggest",
+      "hidden": false,
+      "description": "Have an LLM propose variants of a dsl or esql target's template,\nor of the template derived from a builder's request, run each\nagainst the set and compare it with the current one. The model\nonly sees queries outside the holdout, so the holdout shows\nwhether a gain carries over. Variants are written next to the set;\nnothing in your configuration changes.",
+      "options": [
+        {
+          "name": "--help",
+          "recursive": false,
+          "hidden": false,
+          "description": "Show help.",
+          "aliases": [
+            "-h"
+          ]
+        },
+        {
+          "name": "--target",
+          "recursive": false,
+          "hidden": false,
+          "description": "A dsl, esql or builder target.",
           "arguments": [
             {
               "name": "STRING",
@@ -1369,7 +2161,7 @@
     {
       "name": "synthesize",
       "hidden": false,
-      "description": "Have an LLM write search queries for the documents in a corpus\nfile (JSON lines, or an Elasticsearch bulk file), and build a\njudgement set in which each document is the perfect answer to its\nown queries. Good for a first look at a corpus; the other relevant\ndocuments stay unjudged until you run judge.",
+      "description": "Have an LLM write search queries for the documents in a corpus\nfile (JSON lines, or an Elasticsearch bulk file), and build a\njudgement set in which each document is the perfect answer to its\nown queries. Good for a first look at a corpus; the other relevant\ndocuments stay unjudged until you run judge. With --index the\ndocuments come from the cluster, through the docs: mapping of\njudy.yaml, so no export is needed.",
       "options": [
         {
           "name": "--help",
@@ -1378,6 +2170,38 @@
           "description": "Show help.",
           "aliases": [
             "-h"
+          ]
+        },
+        {
+          "name": "--index",
+          "recursive": false,
+          "hidden": false,
+          "description": "Read a random sample of documents from this index instead of a file, with the id, title and text fields of the docs: mapping in judy.yaml. [default: null]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--cluster",
+          "recursive": false,
+          "hidden": false,
+          "description": "With --index: the cluster of judy.yaml to read from. Defaults to the only one. [default: null]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
           ]
         },
         {
@@ -1582,13 +2406,245 @@
       "arguments": [
         {
           "name": "CORPUS",
+          "required": false,
+          "hidden": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          },
+          "description": "A JSON-lines file of documents. Leave it out with --index. [default: null]"
+        }
+      ]
+    },
+    {
+      "name": "triage",
+      "hidden": false,
+      "description": "Sort the queries that miss into buckets (stale, pending review,\nunjudged above, not retrieved, ranked low) and print the commands\nto run next. It runs the set against the target and sends no model\ncall, so run it first, before judge or diagnose.",
+      "options": [
+        {
+          "name": "--help",
+          "recursive": false,
+          "hidden": false,
+          "description": "Show help.",
+          "aliases": [
+            "-h"
+          ]
+        },
+        {
+          "name": "--target",
+          "recursive": false,
+          "hidden": false,
+          "description": "The target to run.",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--config",
+          "recursive": false,
+          "hidden": false,
+          "description": "The configuration file. Defaults to judy.yaml in the current folder. [default: null]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--format",
+          "recursive": false,
+          "hidden": false,
+          "description": "text (the default) or json. [default: text]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--max-listed",
+          "recursive": false,
+          "hidden": false,
+          "description": "How many queries to list per bucket in the text. [default: 5]",
+          "arguments": [
+            {
+              "name": "INT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--concurrency",
+          "recursive": false,
+          "hidden": false,
+          "description": "How many queries run at once. [default: 4]",
+          "arguments": [
+            {
+              "name": "INT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        }
+      ],
+      "arguments": [
+        {
+          "name": "SET",
           "required": true,
           "hidden": false,
           "arity": {
             "minimum": 1,
             "maximum": 1
           },
-          "description": "A JSON-lines file of documents."
+          "description": "The judgement set."
+        }
+      ]
+    },
+    {
+      "name": "tune",
+      "hidden": false,
+      "description": "Try the values a target declares for each of its knobs (knobs:\n{name: [values]} under the target, read by the builder as\nparameters), one knob at a time on the training queries, and\nreport which value is also better on held-out queries. It needs no\nmodel and changes nothing: the output is a proposal, to be checked\nwith judy experiment.",
+      "options": [
+        {
+          "name": "--help",
+          "recursive": false,
+          "hidden": false,
+          "description": "Show help.",
+          "aliases": [
+            "-h"
+          ]
+        },
+        {
+          "name": "--target",
+          "recursive": false,
+          "hidden": false,
+          "description": "The target to tune.",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--config",
+          "recursive": false,
+          "hidden": false,
+          "description": "The configuration file. Defaults to judy.yaml in the current folder. [default: null]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--knob",
+          "recursive": false,
+          "hidden": false,
+          "description": "[repeatable] Tune only these knobs (repeatable). Defaults to every declared knob. [default: null]",
+          "arguments": [
+            {
+              "name": "VALUES",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--holdout",
+          "recursive": false,
+          "hidden": false,
+          "description": "The share of queries held out to check a value on. [default: 0.3]",
+          "arguments": [
+            {
+              "name": "DOUBLE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--metric",
+          "recursive": false,
+          "hidden": false,
+          "description": "The metric to improve. Defaults to the first ndcg. [default: null]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--concurrency",
+          "recursive": false,
+          "hidden": false,
+          "description": "How many queries run at once. [default: 4]",
+          "arguments": [
+            {
+              "name": "INT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        }
+      ],
+      "arguments": [
+        {
+          "name": "SET",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          },
+          "description": "The judgement set."
         }
       ]
     },

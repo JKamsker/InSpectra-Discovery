@@ -2,7 +2,7 @@
   "opencli": "0.1-draft",
   "info": {
     "title": "saci",
-    "version": "0.241.0",
+    "version": "0.281.0",
     "description": "saci - Software Agent for Continuous Improvement: autonomous triager, developer, reviewer and tester agents for GitHub repositories, powered by Claude Code."
   },
   "x-inspectra": {
@@ -15,7 +15,7 @@
       "patchTarget": "Parse-postfix ()"
     },
     "cliFramework": "System.CommandLine",
-    "cliParsedDescription": "saci 0.241.0 - Software Agent for Continuous Improvement. Autonomous triager, developer, reviewer and tester agents for GitHub repositories, powered by Claude Code. 'saci shell' opens an interactive shell."
+    "cliParsedDescription": "saci 0.281.0 - Software Agent for Continuous Improvement. Autonomous triager, developer, reviewer and tester agents for GitHub repositories, powered by Claude Code. 'saci shell' opens an interactive shell."
   },
   "options": [
     {
@@ -74,7 +74,7 @@
       "name": "--ignore-limits",
       "recursive": true,
       "hidden": false,
-      "description": "Skip the 5-hour and 7-day subscription window limits for this run (usage.maxFiveHourPercent / maxSevenDayPercent). The pause, the active hours and Claude's own refusals still apply. [default: False]",
+      "description": "Skip the 5-hour and 7-day subscription window limits for this run (usage.maxFiveHourPercent / maxSevenDayPercent). A refusal of Claude recorded before the run is not believed either: the first session asks Claude again. The pause and the active hours still apply. [default: False]",
       "arguments": [
         {
           "name": "IGNORE_LIMITS",
@@ -108,10 +108,27 @@
       "name": "--high",
       "recursive": true,
       "hidden": false,
-      "description": "Be sure of the result, whatever it costs in tokens and time: every session runs on the biggest model at the highest effort with a longer time limit ('high' in the configuration: model, effort, timeoutFactor) and is told to check everything and report every problem; the developer always takes a second look and has its change checked by independent reviewers before handing it on; a review runs independent reviews of the same commit (high.reviewers, 3) and approves only when all of them do, with the critic and every lens. Cannot be combined with --fast. Budgets and usage limits still apply. [default: False]",
+      "description": "Have several models agree on the result: a review runs independent reviews of the same commit (high.reviewers, 3), each in a checkout and a session of its own on the next model of high.models (opus, sonnet), and approves only when all of them do; the developer has its change checked by the same reviewers before handing it on. Every session gets a longer time limit (high.timeoutFactor, 2); model and effort of the work itself stay the usual ones (high.effort sets one effort for the run). Cannot be combined with --fast or --xhigh. Budgets and usage limits still apply. [default: False]",
       "arguments": [
         {
           "name": "HIGH",
+          "required": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          },
+          "type": "Boolean"
+        }
+      ]
+    },
+    {
+      "name": "--xhigh",
+      "recursive": true,
+      "hidden": false,
+      "description": "Be sure of the result, whatever it costs in tokens and time: every session runs on the biggest model at the highest effort with a longer time limit ('xhigh' in the configuration: model, effort, timeoutFactor) and is told to check everything and report every problem; the developer always takes a second look and has its change checked by independent reviewers before handing it on; a review runs independent reviews of the same commit (xhigh.reviewers, 3) and approves only when all of them do, with the critic and every lens. Cannot be combined with --fast or --high. Budgets and usage limits still apply. [default: False]",
+      "arguments": [
+        {
+          "name": "XHIGH",
           "required": false,
           "arity": {
             "minimum": 0,
@@ -442,7 +459,7 @@
     },
     {
       "name": "code",
-      "description": "Review a pull request yourself, in the terminal: its files, the diff in four views (side by side, new file, old file, inline), where a name is used, comments in a GitHub pending review under your own account, viewed marks, threads. Keyboard and mouse; ? shows the keys.",
+      "description": "Review a pull request yourself, in the terminal: its files, the diff in four views (side by side, new file, old file, inline), where a name is used, comments in a GitHub pending review under your own account, viewed marks, threads. Keyboard and mouse; ? shows the keys. With two pull requests: whether they make the same changes, and what differs if not.",
       "options": [
         {
           "name": "--repo",
@@ -537,6 +554,16 @@
         {
           "name": "PR",
           "description": "Number or URL of the pull request. Omitted: the pull request of the current branch.",
+          "required": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          },
+          "type": "String"
+        },
+        {
+          "name": "OTHER",
+          "description": "Number or URL of a second pull request of the same repository: the two are compared (a fix and its cherry-pick), and what differs between their changes is printed.",
           "required": false,
           "arity": {
             "minimum": 0,
@@ -2064,7 +2091,7 @@
           "name": "--normal",
           "recursive": false,
           "hidden": false,
-          "description": "With --local: review an epic as a normal run; it runs as --high by default. [default: False]",
+          "description": "With --local: review an epic as a normal run; it runs as --xhigh by default. [default: False]",
           "arguments": [
             {
               "name": "NORMAL",
@@ -2074,6 +2101,23 @@
                 "maximum": 1
               },
               "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--with",
+          "recursive": false,
+          "hidden": false,
+          "description": "With one --pr or --local: a companion pull request of another repository registered here (owner/name#n; may be repeated), checked out at its head in a disposable worktree the review may build and run, to test the change against it. Without it the companions are those the description or its issue name, on a `Companion: owner/name#n` line or as \"delivered by owner/name#n\" (open pull requests only).",
+          "arguments": [
+            {
+              "name": "WITH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 100000
+              },
+              "type": "String[]"
             }
           ]
         },
@@ -2552,7 +2596,7 @@
         },
         {
           "name": "list",
-          "description": "List the recorded Claude sessions, newest first.",
+          "description": "List the recorded Claude sessions, oldest first: the latest one ends next to the prompt.",
           "options": [
             {
               "name": "--repo",
@@ -3503,6 +3547,132 @@
       ]
     },
     {
+      "name": "verify",
+      "description": "Check suspected bugs before anyone files them: saci looks for issues that already report them, reproduces the others on the default branch and files each confirmed bug as a triaged issue (steps, expected and actual behaviour, evidence) the developer takes. Start each of several bugs with #bug. Nothing is written for a bug that is not confirmed; a confirmed one is published on GitHub with your words quoted, so leave secrets and personal data out.",
+      "options": [
+        {
+          "name": "--repo",
+          "recursive": false,
+          "hidden": false,
+          "description": "Repository to work on (owner/name). Defaults to the repository of the current folder.",
+          "aliases": [
+            "-r"
+          ],
+          "arguments": [
+            {
+              "name": "REPO",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--file",
+          "recursive": false,
+          "hidden": false,
+          "description": "Read the report from this file (UTF-8) instead of the text argument.",
+          "aliases": [
+            "-f"
+          ],
+          "arguments": [
+            {
+              "name": "FILE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--solve",
+          "recursive": false,
+          "hidden": false,
+          "description": "Each issue filed in this run then goes on as 'saci solve' does: develop, then review until a review approves the pull request. [default: False]",
+          "arguments": [
+            {
+              "name": "SOLVE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--rounds",
+          "recursive": false,
+          "hidden": false,
+          "description": "With --solve: how many times a pull request may go back to the developer (as 'saci solve --rounds').",
+          "arguments": [
+            {
+              "name": "ROUNDS",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "Int32"
+            }
+          ]
+        },
+        {
+          "name": "--parallel",
+          "recursive": false,
+          "hidden": false,
+          "description": "How many items to work on at the same time. Defaults to 'maxParallel' of the configuration (1).",
+          "arguments": [
+            {
+              "name": "PARALLEL",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "Int32"
+            }
+          ]
+        },
+        {
+          "name": "--dry-run",
+          "recursive": false,
+          "hidden": false,
+          "description": "Show what would be done without starting Claude or changing anything. [default: False]",
+          "arguments": [
+            {
+              "name": "DRY_RUN",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        }
+      ],
+      "arguments": [
+        {
+          "name": "TEXT",
+          "description": "The suspected bug in your words, or several, each starting with #bug. Text before the first marker is context for all of them.",
+          "required": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          },
+          "type": "String"
+        }
+      ]
+    },
+    {
       "name": "waiting",
       "description": "What waits on a person, read from GitHub: saci's questions, blocked work, triage verdicts that need someone, approved pull requests to merge, work saci gave up on; with who acts and since when.",
       "aliases": [
@@ -3546,6 +3716,46 @@
                 "maximum": 1
               },
               "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--label",
+          "recursive": false,
+          "hidden": false,
+          "description": "Only items carrying this label (a pull request also when the issue it closes does). Repeatable: every label named must be there.",
+          "aliases": [
+            "-l"
+          ],
+          "arguments": [
+            {
+              "name": "LABEL",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 100000
+              },
+              "type": "String[]"
+            }
+          ]
+        },
+        {
+          "name": "--exclude-label",
+          "recursive": false,
+          "hidden": false,
+          "description": "Leave out items carrying this label (a pull request also when the issue it closes does). Repeatable: an item carrying any label named is left out.",
+          "aliases": [
+            "-L"
+          ],
+          "arguments": [
+            {
+              "name": "EXCLUDE_LABEL",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 100000
+              },
+              "type": "String[]"
             }
           ]
         }

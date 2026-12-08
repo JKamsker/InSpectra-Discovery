@@ -2,7 +2,7 @@
   "opencli": "0.1-draft",
   "info": {
     "title": "pz",
-    "version": "0.21.0",
+    "version": "0.24.0",
     "description": "PipelineZ (pz): a lightweight, developer-first batch data pipeline engine for SQL-based ETL/ELT, powered by DuckDB, that can run anywhere without requiring a data platform. Describe your pipeline in plain SQL files. Bundles connectors for local files, S3, Azure Blob, Google Cloud Storage, Postgres, SQL Server, MySQL, SQLite, DuckDB, DuckLake, Apache Iceberg, Quack, MotherDuck and HTTP."
   },
   "x-inspectra": {
@@ -32,7 +32,7 @@
         {
           "name": "drop",
           "hidden": false,
-          "description": "Drop server-side change-capture state for ONE cdc dataset and clear pz's sync-state entry for it (in whichever store `state:` resolved to), so the next run re-snapshots.",
+          "description": "Drop server-side change-capture state for ONE cdc dataset and clear pz's sync-state entry for it (in whichever store `state:` resolved to), so the next run re-snapshots. Refused, unless --force, when the slot exists and the store cannot show it is its own.",
           "options": [
             {
               "name": "--project",
@@ -49,6 +49,12 @@
                   }
                 }
               ]
+            },
+            {
+              "name": "--force",
+              "recursive": false,
+              "hidden": false,
+              "description": "Drop the replication slot even though this state store cannot show it is its own (no position for the dataset, or a position from another slot or passed by another reader): it may be another environment's, so use only for an orphan"
             },
             {
               "name": "--log-format",
@@ -983,7 +989,7 @@
     {
       "name": "retry",
       "hidden": false,
-      "description": "Re-run the last run's failed and skipped nodes (plus required ancestors) against the current project. No --select/--vars: retry re-runs the prior intent verbatim.",
+      "description": "Re-run the failed and skipped nodes (plus required ancestors) of the newest run that is not a `pz test`, against the current project. No --select/--vars: retry re-runs the prior intent verbatim.",
       "options": [
         {
           "name": "--project",
@@ -1413,7 +1419,7 @@
     {
       "name": "runs",
       "hidden": false,
-      "description": "List prior runs, newest first, with their status, timing, and provenance",
+      "description": "List prior runs, newest first, with their command (run or test), status, timing, and provenance",
       "options": [
         {
           "name": "--project",
@@ -2001,7 +2007,7 @@
     {
       "name": "test",
       "hidden": false,
-      "description": "Run data checks (not_null, unique, row_count, freshness, accepted_values, custom_sql) and their required ancestors — the owning pipeline and its sources — without executing any sink. --select narrows which checks run.",
+      "description": "Run data checks (not_null, unique, row_count, freshness, accepted_values, custom_sql) and their required ancestors (the owning pipeline and its sources) without executing any sink. Read-only: it records its own run and changes no state. A cdc dataset is read as a full snapshot; an incremental or feed dataset reads from its stored position, and nothing advances. Known exception: a Kafka source still commits its consumer-group offsets. --select narrows which checks run.",
       "options": [
         {
           "name": "--project",

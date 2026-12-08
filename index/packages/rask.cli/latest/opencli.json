@@ -2,7 +2,7 @@
   "opencli": "0.1-draft",
   "info": {
     "title": "Rask.Cli — the `rask` command-line tool",
-    "version": "0.24.1-alpha.0.997",
+    "version": "0.24.1-alpha.0.1899",
     "description": "The `rask` .NET tool: a productivity front-door for the Rask framework. Scaffold a new project (`rask new`), run it with hot reload (`rask dev`), manage EF Core migrations and back the database up (`rask db`), and deploy to a single host over SSH with auto-HTTPS (`rask deploy`) — a thin wrapper over the .NET SDK. Run it with no arguments for an interactive new-project wizard. Install with `dotnet tool install -g Rask.Cli`."
   },
   "x-inspectra": {
@@ -148,6 +148,22 @@
           ]
         },
         {
+          "name": "--at",
+          "recursive": false,
+          "hidden": false,
+          "description": "Restore to this moment (UTC unless it says otherwise) through the log backups (restore --remote on SQL Server).",
+          "arguments": [
+            {
+              "name": "TIME",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
           "name": "--yes",
           "recursive": false,
           "hidden": false,
@@ -228,7 +244,27 @@
             "minimum": 0,
             "maximum": 1
           },
-          "description": "Replace the database, and its files when their archive is beside it, from a backup."
+          "description": "Replace the database, and its files when their archive is beside it, from a backup (on a database server: from its backups, to a moment with --at)."
+        },
+        {
+          "name": "BACKUPS",
+          "required": false,
+          "hidden": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          },
+          "description": "List a deployed app's backups at its destination (SQL Server; --remote)."
+        },
+        {
+          "name": "VERIFY_BACKUP",
+          "required": false,
+          "hidden": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          },
+          "description": "Restore a deployed app's newest backup into a throwaway database and check it (SQL Server; --remote)."
         }
       ]
     },
@@ -461,6 +497,22 @@
           "description": "Skip the post-deploy HTTP health check."
         },
         {
+          "name": "--ready-path",
+          "recursive": false,
+          "hidden": false,
+          "description": "A deeper readiness path probed after the health path before traffic moves, e.g. /health/ready opening the database (remembered).",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
           "name": "--wait-for-work",
           "recursive": false,
           "hidden": false,
@@ -475,6 +527,12 @@
               }
             }
           ]
+        },
+        {
+          "name": "--accept-rewritten-data",
+          "recursive": false,
+          "hidden": false,
+          "description": "Roll back even though the serving version's deploy ran a migration that rewrote the rows (rollback only; restore the backup taken before it first)."
         },
         {
           "name": "--force",
@@ -849,7 +907,7 @@
           "name": "--template",
           "recursive": false,
           "hidden": false,
-          "description": "Template to scaffold (default: server). [server|wasm|wasm-hosted]",
+          "description": "Template to scaffold (default: server). [server|wasm]",
           "aliases": [
             "-t"
           ],
@@ -903,80 +961,16 @@
           ]
         },
         {
-          "name": "--no-pwa",
-          "recursive": false,
-          "hidden": false,
-          "description": "Leave out the PWA manifest, icon, and offline page (also drops Web Push)."
-        },
-        {
-          "name": "--no-push",
-          "recursive": false,
-          "hidden": false,
-          "description": "Leave out server-sent Web Push and its subscribe endpoints."
-        },
-        {
-          "name": "--no-cqrs",
-          "recursive": false,
-          "hidden": false,
-          "description": "Leave out Rask.Cqrs — and with it the database, whose writes, jobs and domain events all go through it."
-        },
-        {
           "name": "--no-data",
           "recursive": false,
           "hidden": false,
-          "description": "Leave out the database and EF Core — and with it every battery that maps onto a DbContext."
+          "description": "Leave out the database and EF Core — and with it every battery that keeps its rows there. Every other server battery is always on."
         },
         {
-          "name": "--no-jobs",
+          "name": "--no-pwa",
           "recursive": false,
           "hidden": false,
-          "description": "Leave out durable background jobs."
-        },
-        {
-          "name": "--no-mail",
-          "recursive": false,
-          "hidden": false,
-          "description": "Leave out transactional email."
-        },
-        {
-          "name": "--no-cache",
-          "recursive": false,
-          "hidden": false,
-          "description": "Leave out the database-backed ICache + IDistributedCache."
-        },
-        {
-          "name": "--no-storage",
-          "recursive": false,
-          "hidden": false,
-          "description": "Leave out file storage for uploads (IFiles) and its stored_files table."
-        },
-        {
-          "name": "--no-snapshots",
-          "recursive": false,
-          "hidden": false,
-          "description": "Leave out scheduled point-in-time SQLite backups."
-        },
-        {
-          "name": "--no-logs",
-          "recursive": false,
-          "hidden": false,
-          "description": "Leave out the durable log store (it keeps a database of its own).",
-          "arguments": [
-            {
-              "name": "NO_LOGS",
-              "required": false,
-              "arity": {
-                "minimum": 0,
-                "maximum": 1
-              }
-            }
-          ]
-        },
-        {
-          "name": "--no-ops",
-          "recursive": false,
-          "hidden": false,
-          "description": "Leave out the operator dashboard at /_rask."
+          "description": "wasm: leave the browser app's PWA manifest, icon and service worker out."
         },
         {
           "name": "--no-docker",

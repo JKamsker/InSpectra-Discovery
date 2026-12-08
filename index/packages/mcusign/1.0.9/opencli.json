@@ -1,0 +1,499 @@
+{
+  "opencli": "0.1-draft",
+  "info": {
+    "title": "mcusign",
+    "version": "1.0.9",
+    "description": "mcusign is a .NET version of the image signing part of MCUboot's Python imgtool, so firmware can be signed without installing Python. It supports signing with ECDSA P-256, RSA-2048 or RSA-3072 keys (or hash only), image versions, header size and header padding, flash alignment and slot size checks, verifying images, printing the image digest, generating keys (optionally passphrase protected) and exporting the public key as C source for the bootloader. Command and option names match imgtool, and the output matches imgtool 2.1.0, apart from the randomised signature. P-384, Ed25519, encryption, dependencies, compression and Intel HEX files are not supported."
+  },
+  "x-inspectra": {
+    "artifactSource": "startup-hook",
+    "generator": "InSpectra.Gen",
+    "hookCapture": {
+      "cliFramework": "System.CommandLine",
+      "frameworkVersion": "3.0.0.0",
+      "systemCommandLineVersion": "3.0.0.0",
+      "patchTarget": "Parse-postfix ()"
+    },
+    "cliFramework": "System.CommandLine",
+    "cliParsedDescription": "Signs MCUboot images with ECDSA P-256 or RSA, compatible with imgtool."
+  },
+  "options": [
+    {
+      "name": "--help",
+      "recursive": true,
+      "hidden": false,
+      "description": "Show help and usage information",
+      "aliases": [
+        "-h",
+        "/h",
+        "-?",
+        "/?"
+      ]
+    },
+    {
+      "name": "--version",
+      "recursive": false,
+      "hidden": false,
+      "description": "Show version information"
+    }
+  ],
+  "commands": [
+    {
+      "name": "sign",
+      "description": "Create a signed image.",
+      "aliases": [
+        "create"
+      ],
+      "options": [
+        {
+          "name": "--key",
+          "recursive": false,
+          "hidden": false,
+          "description": "PEM private key. Without it only the hash is added.",
+          "aliases": [
+            "-k"
+          ],
+          "arguments": [
+            {
+              "name": "KEY",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--version",
+          "recursive": false,
+          "hidden": false,
+          "description": "Image version, maj.min.rev+build.",
+          "aliases": [
+            "-v"
+          ],
+          "arguments": [
+            {
+              "name": "VERSION",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "ImageVersion"
+            }
+          ]
+        },
+        {
+          "name": "--header-size",
+          "recursive": false,
+          "hidden": false,
+          "description": "Size of the header area.",
+          "aliases": [
+            "-H"
+          ],
+          "arguments": [
+            {
+              "name": "HEADER_SIZE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "Int64"
+            }
+          ]
+        },
+        {
+          "name": "--slot-size",
+          "recursive": false,
+          "hidden": false,
+          "description": "Usable size of the slot.",
+          "aliases": [
+            "-S"
+          ],
+          "arguments": [
+            {
+              "name": "SLOT_SIZE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "Int64"
+            }
+          ]
+        },
+        {
+          "name": "--pad-header",
+          "recursive": false,
+          "hidden": false,
+          "description": "Add the header area to the image. [default: False]",
+          "arguments": [
+            {
+              "name": "PAD_HEADER",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--align",
+          "recursive": false,
+          "hidden": false,
+          "description": "Flash write size. [default: 1]",
+          "arguments": [
+            {
+              "name": "ALIGN",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--max-align",
+          "recursive": false,
+          "hidden": false,
+          "description": "Largest write size of both slots.",
+          "arguments": [
+            {
+              "name": "MAX_ALIGN",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--vector-to-sign",
+          "recursive": false,
+          "hidden": false,
+          "description": "Write to outfile the data to sign externally, digest or payload, instead of an image.",
+          "arguments": [
+            {
+              "name": "VECTOR_TO_SIGN",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--fix-sig",
+          "recursive": false,
+          "hidden": false,
+          "description": "File with an externally made signature, base64: DER or r||s for ECDSA, PSS for RSA.",
+          "arguments": [
+            {
+              "name": "FIX_SIG",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--fix-sig-pubkey",
+          "recursive": false,
+          "hidden": false,
+          "description": "PEM public key of --fix-sig.",
+          "arguments": [
+            {
+              "name": "FIX_SIG_PUBKEY",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--sig-out",
+          "recursive": false,
+          "hidden": false,
+          "description": "File to write the signature to, base64.",
+          "arguments": [
+            {
+              "name": "SIG_OUT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        }
+      ],
+      "arguments": [
+        {
+          "name": "INFILE",
+          "description": "Binary to sign.",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          },
+          "type": "String"
+        },
+        {
+          "name": "OUTFILE",
+          "description": "Signed image to write.",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          },
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "name": "verify",
+      "description": "Check that a signed image can be verified by the given key.",
+      "options": [
+        {
+          "name": "--key",
+          "recursive": false,
+          "hidden": false,
+          "description": "PEM public or private key.",
+          "aliases": [
+            "-k"
+          ],
+          "arguments": [
+            {
+              "name": "KEY",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        }
+      ],
+      "arguments": [
+        {
+          "name": "IMGFILE",
+          "description": "Signed image.",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          },
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "name": "hash",
+      "description": "Print the MCUboot digest of an image, after checking its SHA256 TLV.",
+      "arguments": [
+        {
+          "name": "IMGFILE",
+          "description": "MCUboot image, signed or unsigned.",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          },
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "name": "getpub",
+      "description": "Dump the public key as C source.",
+      "options": [
+        {
+          "name": "--key",
+          "recursive": false,
+          "hidden": false,
+          "description": "PEM key.",
+          "aliases": [
+            "-k"
+          ],
+          "arguments": [
+            {
+              "name": "KEY",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--lang",
+          "recursive": false,
+          "hidden": false,
+          "description": "Output language: c.",
+          "aliases": [
+            "-l"
+          ],
+          "arguments": [
+            {
+              "name": "LANG",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--encoding",
+          "recursive": false,
+          "hidden": false,
+          "description": "Output encoding: lang-c.",
+          "aliases": [
+            "-e"
+          ],
+          "arguments": [
+            {
+              "name": "ENCODING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--output",
+          "recursive": false,
+          "hidden": false,
+          "description": "File to write, standard output if omitted.",
+          "aliases": [
+            "-o"
+          ],
+          "arguments": [
+            {
+              "name": "OUTPUT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "keygen",
+      "description": "Generate a private key.",
+      "options": [
+        {
+          "name": "--key",
+          "recursive": false,
+          "hidden": false,
+          "description": "Private key file to create.",
+          "aliases": [
+            "-k"
+          ],
+          "arguments": [
+            {
+              "name": "KEY",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--type",
+          "recursive": false,
+          "hidden": false,
+          "description": "Key type: ecdsa-p256, rsa-2048, rsa-3072.",
+          "aliases": [
+            "-t"
+          ],
+          "arguments": [
+            {
+              "name": "TYPE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--password",
+          "recursive": false,
+          "hidden": false,
+          "description": "Protect the key with a passphrase. [default: False]",
+          "aliases": [
+            "-p"
+          ],
+          "arguments": [
+            {
+              "name": "PASSWORD",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--force",
+          "recursive": false,
+          "hidden": false,
+          "description": "Overwrite an existing file. [default: False]",
+          "arguments": [
+            {
+              "name": "FORCE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "version",
+      "description": "Print the mcusign version."
+    }
+  ]
+}

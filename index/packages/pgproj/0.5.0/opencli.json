@@ -1,0 +1,1243 @@
+{
+  "opencli": "0.1-draft",
+  "info": {
+    "title": "PostgreSQL Database Project compiler.",
+    "version": "0.5.0",
+    "description": "PostgreSQL database project compiler: builds a schema from SQL files, compares it with a live database, and publishes the difference."
+  },
+  "x-inspectra": {
+    "artifactSource": "static-analysis",
+    "generator": "InSpectra.Gen",
+    "metadataEnriched": true,
+    "helpDocumentCount": 7,
+    "staticAnalysis": {
+      "framework": "System.CommandLine",
+      "inspectorType": "dnlib",
+      "confidence": "high",
+      "verbCount": 5,
+      "optionCount": 0,
+      "valueCount": 0,
+      "limitations": [
+        "property-defaults-not-captured",
+        "fluent-api-configuration-not-visible"
+      ]
+    },
+    "cliFramework": "System.CommandLine",
+    "cliParsedDescription": "Parses the SQL files referenced by a pgproj.json project, builds a semantic model of the database\nschema, and can compare or publish that model against a live PostgreSQL database."
+  },
+  "commands": [
+    {
+      "name": "about",
+      "hidden": false,
+      "description": "Prints what a bug report needs, in a form safe to paste into an issue:\n- pgproj: its version, how it was installed, the operating system and its architecture, the .NET\nruntime, and whether PostgreSQL's parser (libpg_query) loads on this machine.\n- The project: the pgproj.json it finds (or that it finds none), its name, source folder and\nnumber of SQL files, schemas, search path, deploy scripts, and tenants. The project is read,\nnot built: pgproj build checks it.\n- The target and source databases: where each connection string came from (the option, the\nenvironment variable, or pgproj.json, in that order, as the other commands take them), the\nhost, port, database, and user, and, connected to, the server's PostgreSQL version, whether\nthe role is a superuser, and whether it can create temporary objects (without that, diff\ncompares views and defaults as text, which can show changes that are not there).\nA database it cannot reach within five seconds, or that refuses the login, is reported with the\nreason, and about still exits with 0. It only reads: it changes nothing in a database.\nNo password is ever printed. Host names and paths are; remove them before pasting if they are\nprivate.",
+      "options": [
+        {
+          "name": "--project",
+          "recursive": false,
+          "hidden": false,
+          "description": "Path to the pgproj.json project file to describe. Defaults to 'pgproj.json' in the current\ndirectory. A project that is not there is reported, not an error.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--target-connection",
+          "recursive": false,
+          "hidden": false,
+          "description": "The target database, as diff and publish take it. If not given, the PGPROJ_TARGET_CONNECTION\nenvironment variable is used, then targetConnectionString from pgproj.json.",
+          "arguments": [
+            {
+              "name": "CONNECTION_STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--source-connection",
+          "recursive": false,
+          "hidden": false,
+          "description": "The source database, as init and document take it. If not given, the PGPROJ_SOURCE_CONNECTION\nenvironment variable is used, then sourceConnectionString from pgproj.json.",
+          "arguments": [
+            {
+              "name": "CONNECTION_STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--verbose",
+          "recursive": false,
+          "hidden": false,
+          "description": "Also write what the command is doing (each file read, the server version, the time each step\ntook, the counts) to standard error, prefixed '[verbose]'. Secrets in the text are masked.\nCannot be combined with --quiet."
+        },
+        {
+          "name": "--quiet",
+          "recursive": false,
+          "hidden": false,
+          "description": "Write only the command's result and its errors: no progress lines, no warnings, no notices.\nErrors, refusals, and the exit code are unchanged. Cannot be combined with --verbose."
+        },
+        {
+          "name": "--help",
+          "recursive": false,
+          "hidden": false,
+          "description": "Show help and usage information",
+          "aliases": [
+            "-h"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "build",
+      "hidden": false,
+      "description": "Parse the SQL files referenced by a pgproj.json project, build the semantic model, and print any\ndiagnostics (errors and warnings) discovered while parsing.\nThe command exits with code 0 when the model has no errors, or 1 when errors are found.\nWith --source-connection, a live database is built in place of the project's SQL files: it is\nscaffolded as init does (one consistent snapshot, read in short read-only transactions; a source\nthat changes while it is read fails the run: run it again), so --dump-model and --erd describe the\ndatabase, and the diagnostics say whether what init would write builds. Only the option on the\ncommand line turns the mode on (a bare option reads PGPROJ_SOURCE_CONNECTION); pgproj.json is\noptional and still supplies schemas, searchPath, and the exclude options; not for a project with\ntenants. build never connects to a target.\nA project with tenants (\"tenants\" in pgproj.json: a template folder every tenant's schema holds,\nand the prefix of their schema names) has its template read once, in the stand-in schema (the\nprefix), and checked: a template statement that creates something in a shared schema, writes a\nschema on the tenant's own objects, refers to one tenant's schema, or holds something that belongs\nto the whole database is an error, and so is a shared statement that reaches into a tenant. A CSV\nfile of tenants is read and each bad line reported. See docs/notes/tenants.md.\nDiagram:\n- --erd also writes an entity relationship diagram of the project's tables (Mermaid, from the\nSQL files): erd-<time>.mmd and a companion erd-<time>.md in the directory of pgproj.json, or\nthe path given after --erd. Nothing is written if the project has errors.\n- --erd-schemas/--erd-exclude-schemas (not both) narrow the diagram to some schemas; a foreign\nkey out of them is drawn to an (external) stub.\n- --erd-html also writes a web page (erd-<time>.html) that draws the diagram in a browser; it\nloads Mermaid from a CDN.\n- --erd-existing overwrite|backup|keep says what to do with a file already at the path; by\ndefault a file --erd wrote is backed up to name.<UTC time>.ext and any other file is kept.\n--format json writes the result as one JSON document on standard output, the envelope diff\n--format json starts with: schemaVersion, status (succeeded, failed, projectNotFound,\nprojectInvalid, and with --source-connection refused or connectionFailed), the project, the\ndocuments read, the diagnostics, each with its file, line, column, endLine, and endColumn when\nknown, the counts by severity, and with --source-connection the source database. The header, the\ndiagnostics' text, and every other line go to standard error. The exit code is the same.\n--verbose also writes each file read and the time taken to standard error; --quiet writes only the\nerrors (to standard error). The exit code is the same either way.",
+      "options": [
+        {
+          "name": "--project",
+          "recursive": false,
+          "hidden": false,
+          "description": "Path to the pgproj.json project file. Defaults to 'pgproj.json' in the current directory.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--dump-model",
+          "recursive": false,
+          "hidden": false,
+          "description": "Optional. Write the built semantic model as indented JSON to the given file (for debugging).",
+          "arguments": [
+            {
+              "name": "FILE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--exclude-grants",
+          "recursive": false,
+          "hidden": false,
+          "description": "Exclude object/schema/column privilege grants from the model. Overrides the excludeGrants\nvalue from pgproj.json (pass explicitly in either direction). Included by default."
+        },
+        {
+          "name": "--exclude-role-memberships",
+          "recursive": false,
+          "hidden": false,
+          "description": "Exclude role memberships (GRANT role TO grantee) from the model. Overrides the\nexcludeRoleMemberships value from pgproj.json (pass explicitly in either direction). Included\nby default."
+        },
+        {
+          "name": "--exclude-owners",
+          "recursive": false,
+          "hidden": false,
+          "description": "Exclude object owners (ALTER ... OWNER TO) from the model. Overrides the excludeOwners value\nfrom pgproj.json (pass explicitly in either direction). Included by default."
+        },
+        {
+          "name": "--source-connection",
+          "recursive": false,
+          "hidden": false,
+          "description": "Build a live database (the source) in place of the project's SQL files: it is scaffolded as\ninit does, as one consistent snapshot read in short read-only transactions (a source that\nchanges while it is read fails the run: run it again), and built, so --dump-model and --erd\nshow the database and the diagnostics show whether what init would write builds. With no\nvalue, the PGPROJ_SOURCE_CONNECTION environment variable is used. Only this option on the\ncommand line turns the mode on. pgproj.json is optional and still supplies schemas,\nsearchPath, and the exclude options. Not for a project with tenants. build never connects to a\ntarget.",
+          "arguments": [
+            {
+              "name": "CONNECTION_STRING",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--format",
+          "recursive": false,
+          "hidden": false,
+          "description": "Output format: 'text' (default) prints the project's header and its diagnostics; 'json' writes\nthe result (the project, the documents read, the diagnostics with their places, and the\ncounts) as one JSON document on standard output (everything else goes to standard error), for\nan IDE or CI.",
+          "arguments": [
+            {
+              "name": "FORMAT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--erd",
+          "recursive": false,
+          "hidden": false,
+          "description": "Also write an entity relationship diagram of the project's tables as Mermaid, built from the\nproject's SQL files (not from a database): a bare .mmd file, and for build, diff, and publish\na companion .md file of the same name that links and shows it. The optional value is the\nfile's path, relative to the directory of pgproj.json unless absolute; a .mmd or .md extension\nis replaced, any other is kept and .mmd is added. Without a value the file is\nerd-<yyyy-MM-dd-HH-mm-ss>.mmd (the time in UTC) in the directory of pgproj.json. Nothing is\nwritten if the project has errors. The diagram comes from the project, not a database, so\npublish --dry-run writes it too.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--erd-schemas",
+          "recursive": false,
+          "hidden": false,
+          "description": "With --erd, draw only the tables in these schemas, as a comma-separated list or the option\nrepeated. A foreign key from a drawn table to a table in a schema left out is drawn to a stub\nmarked (external). 'public' is only drawn if it is named. A name the project has no table in\nis an error. Cannot be combined with --erd-exclude-schemas. A name is folded to lower case\nunless it is in double quotes, as pg_dump -n does.",
+          "arguments": [
+            {
+              "name": "SCHEMAS",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--erd-exclude-schemas",
+          "recursive": false,
+          "hidden": false,
+          "description": "With --erd, draw every table except those in these schemas, in the same list format. Cannot be\ncombined with --erd-schemas.",
+          "arguments": [
+            {
+              "name": "SCHEMAS",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--erd-existing",
+          "recursive": false,
+          "hidden": false,
+          "description": "With --erd, what to do when a file is already at the path: 'overwrite' replaces it; 'backup'\nrenames it to name.<UTC time>.ext first and writes the new one at the path; 'keep' leaves it\nand writes the new one to name.<UTC time>.ext. The .mmd and its .md are handled together.\nWithout this option a file an earlier --erd wrote is backed up, and a file that was not\nwritten by --erd is kept.",
+          "arguments": [
+            {
+              "name": "ERD_EXISTING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--erd-html",
+          "recursive": false,
+          "hidden": false,
+          "description": "With --erd, also write a web page (a .html file of the same path and base name) that draws the\ndiagram in a browser. The page loads Mermaid from a CDN, so it needs internet access to draw."
+        },
+        {
+          "name": "--verbose",
+          "recursive": false,
+          "hidden": false,
+          "description": "Also write what the command is doing (each file read, the server version, the time each step\ntook, the counts) to standard error, prefixed '[verbose]'. Secrets in the text are masked.\nCannot be combined with --quiet."
+        },
+        {
+          "name": "--quiet",
+          "recursive": false,
+          "hidden": false,
+          "description": "Write only the command's result and its errors: no progress lines, no warnings, no notices.\nErrors, refusals, and the exit code are unchanged. Cannot be combined with --verbose."
+        },
+        {
+          "name": "--help",
+          "recursive": false,
+          "hidden": false,
+          "description": "Show help and usage information",
+          "aliases": [
+            "-h"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "diff",
+      "hidden": false,
+      "description": "Parse the project's SQL files, build the semantic model, connect to a live PostgreSQL database,\nand report the differences between them: each added, removed, and modified object (a modified one\nwith the properties that changed, old -> new, named as they are written: Default, Query, Columns\nchanged), then the counts.\nThe database to compare with comes from --target-connection, the PGPROJ_TARGET_CONNECTION\nenvironment variable, or the targetConnectionString property in pgproj.json, in that order; one of\nthem is required.\nWith --source-connection, a live database is the desired state in place of the project's SQL files\n(environment promotion, dev -> QA -> prod, and parity checks): the target is compared with the\nsource, so + is in the source only, - in the target only, and ~ in both with a difference. The\nfirst output line says \"Source A -> Target B\". The source is read as one consistent snapshot in\nshort read-only transactions, so it is not locked for the whole read (a source that changes while\nit is read fails the run: run it again), and must not be the target; the project's schemas,\nsearchPath, exclude options, and pre/post-deploy scripts still apply, and pgproj.json may be\nabsent. Not for a project with tenants. Use --exit-code and --format json for a parity check\nbetween two databases.\n--exclude-grants/--exclude-role-memberships/--exclude-owners override pgproj.json's\nexcludeGrants/excludeRoleMemberships/excludeOwners for this run, in either direction.\n--format json writes the comparison as one JSON document on standard output, for CI:\nschemaVersion, status, the project, the documents read, the diagnostics with their places, the\nadded, removed, and modified objects, and the counts. When nothing could be compared (the project\nhas errors, the run is refused, a database cannot be reached), the document has that status, the\nmessage, and what was read, and the exit code is 1.\nA project with tenants (\"tenants\" in pgproj.json, a schema per tenant built from one template) is\ncompared in parts: the shared schemas once, then each tenant's schema against the template. The\ntenants are grouped by the changes they need, shown once in the template's stand-in schema (the\nprefix); a tenant whose schema does not exist yet is counted, and tenants with nothing to change\nare named. A schema named as a tenant's that the tenant query or file no longer lists is left as\nit is, and a warning says to drop it by other means. --tenants a,b compares only those tenants.\nThe closing counts add up every tenant. See docs/notes/tenants.md.\ndiff only reads, but to compare what PostgreSQL rewrites (a view's query, a default, a trigger's\nWHEN, a policy) it creates the project's version on the target in a transaction that is always\nrolled back. Some of that locks the table for a moment; --lock-timeout bounds the wait for each\nlock (2 seconds by default), and an object that waits longer is compared without the server's\nrendering. Reading the database waits for a table another session holds locked (ACCESS EXCLUSIVE)\nno longer either: past --lock-timeout, diff stops with an error that names the table.\nExit codes: 0 when diff ran (whatever it found), 1 on an error (no connection, a project with\nerrors). With --exit-code: 0 when there are no differences, 2 when there are, 1 on an error;\nwarnings do not count as differences.\nDiagram:\n- --erd also writes an entity relationship diagram of the project's tables (Mermaid, from the\nSQL files, not the database): erd-<time>.mmd and a companion erd-<time>.md in the directory of\npgproj.json, or the path given after --erd. It is written before the database is read.\n- --erd-schemas/--erd-exclude-schemas (not both) narrow the diagram to some schemas; a foreign\nkey out of them is drawn to an (external) stub.\n- --erd-html also writes a web page (erd-<time>.html) that draws the diagram in a browser; it\nloads Mermaid from a CDN.\n- --erd-existing overwrite|backup|keep says what to do with a file already at the path; by\ndefault a file --erd wrote is backed up to name.<UTC time>.ext and any other file is kept.\n--verbose also writes each step and its time to standard error; --quiet leaves out the progress\nlines and notices, so only the change list (or JSON) and any errors are written.\nWhen the change drops, renames, or retypes something the body of a PL/pgSQL routine names (a table\nor view, a function or procedure, a qualified column), a warning says which routine names what:\nPostgreSQL records no dependency for such a body, so nothing stops the change and the routine\nfails when it runs. The script and its order are unchanged.",
+      "options": [
+        {
+          "name": "--project",
+          "recursive": false,
+          "hidden": false,
+          "description": "Path to the pgproj.json project file. Defaults to 'pgproj.json' in the current directory.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--target-connection",
+          "recursive": false,
+          "hidden": false,
+          "description": "PostgreSQL connection string of the database to compare the project with. If not given, the\nPGPROJ_TARGET_CONNECTION environment variable is used, then targetConnectionString from\npgproj.json.",
+          "arguments": [
+            {
+              "name": "CONNECTION_STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--source-connection",
+          "recursive": false,
+          "hidden": false,
+          "description": "Use this live database (the source) as the desired state, in place of the project's SQL files:\nthe target is made to match it. The project's pgproj.json still supplies schemas, searchPath,\nthe exclude options, and the pre/post-deploy scripts, which run against the target; the\nproject file may be absent. With no value, the PGPROJ_SOURCE_CONNECTION environment variable\nis used. Only this option on the command line turns the mode on; the variable alone never\ndoes. The source is read as one consistent snapshot in short read-only transactions, so it is\nnot locked for the whole read (a source that changes while it is read fails the run: run it\nagain), and must not be the target. Not for a project with tenants.",
+          "arguments": [
+            {
+              "name": "CONNECTION_STRING",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--exclude-grants",
+          "recursive": false,
+          "hidden": false,
+          "description": "Exclude object/schema/column privilege grants from the model. Overrides the excludeGrants\nvalue from pgproj.json (pass explicitly in either direction). Included by default."
+        },
+        {
+          "name": "--exclude-role-memberships",
+          "recursive": false,
+          "hidden": false,
+          "description": "Exclude role memberships (GRANT role TO grantee) from the model. Overrides the\nexcludeRoleMemberships value from pgproj.json (pass explicitly in either direction). Included\nby default."
+        },
+        {
+          "name": "--exclude-owners",
+          "recursive": false,
+          "hidden": false,
+          "description": "Exclude object owners (ALTER ... OWNER TO) from the model. Overrides the excludeOwners value\nfrom pgproj.json (pass explicitly in either direction). Included by default."
+        },
+        {
+          "name": "--format",
+          "recursive": false,
+          "hidden": false,
+          "description": "Output format: 'text' (default) lists each added, removed, and modified object with the\nproperties that changed, then the counts; 'json' writes the comparison (the project, the\ndocuments read, the diagnostics, the change set, and the counts) as one JSON document on\nstandard output (everything else goes to standard error), for CI.",
+          "arguments": [
+            {
+              "name": "FORMAT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--exit-code",
+          "recursive": false,
+          "hidden": false,
+          "description": "Exit with 2 when there are differences (an added, removed, or modified object) and 0 when\nthere are none, for a CI drift check. An error is still 1. Warnings are not differences.\nWithout it, diff exits 0 whether or not it finds differences."
+        },
+        {
+          "name": "--lock-timeout",
+          "recursive": false,
+          "hidden": false,
+          "description": "Wait at most this long for each lock taken while the server renders the project's objects to\ncompare them (5s, 500ms, 2min; 0 waits as long as the server allows). Rendering a trigger,\nrule, or policy locks its table against every other query, and so does renaming a column\n(@renamed-from) while views are rendered; an object whose lock is not granted in time is\ncompared without the rendering, which can report a difference that is not there, and diff\nwarns which. It also bounds the read of the database: a table another session holds locked\n(ACCESS EXCLUSIVE) for longer stops diff with an error that names it. Default 2s.",
+          "arguments": [
+            {
+              "name": "DURATION",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--tenants",
+          "recursive": false,
+          "hidden": false,
+          "description": "Compare only these tenants, by identifier (acme, not tenant_acme), as a comma-separated list\nor the option repeated. Only for a project with tenants; each must be a tenant the project\nalready has. The shared schemas are compared either way.",
+          "arguments": [
+            {
+              "name": "IDENTIFIERS",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--erd",
+          "recursive": false,
+          "hidden": false,
+          "description": "Also write an entity relationship diagram of the project's tables as Mermaid, built from the\nproject's SQL files (not from a database): a bare .mmd file, and for build, diff, and publish\na companion .md file of the same name that links and shows it. The optional value is the\nfile's path, relative to the directory of pgproj.json unless absolute; a .mmd or .md extension\nis replaced, any other is kept and .mmd is added. Without a value the file is\nerd-<yyyy-MM-dd-HH-mm-ss>.mmd (the time in UTC) in the directory of pgproj.json. Nothing is\nwritten if the project has errors. The diagram comes from the project, not a database, so\npublish --dry-run writes it too.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--erd-schemas",
+          "recursive": false,
+          "hidden": false,
+          "description": "With --erd, draw only the tables in these schemas, as a comma-separated list or the option\nrepeated. A foreign key from a drawn table to a table in a schema left out is drawn to a stub\nmarked (external). 'public' is only drawn if it is named. A name the project has no table in\nis an error. Cannot be combined with --erd-exclude-schemas. A name is folded to lower case\nunless it is in double quotes, as pg_dump -n does.",
+          "arguments": [
+            {
+              "name": "SCHEMAS",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--erd-exclude-schemas",
+          "recursive": false,
+          "hidden": false,
+          "description": "With --erd, draw every table except those in these schemas, in the same list format. Cannot be\ncombined with --erd-schemas.",
+          "arguments": [
+            {
+              "name": "SCHEMAS",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--erd-existing",
+          "recursive": false,
+          "hidden": false,
+          "description": "With --erd, what to do when a file is already at the path: 'overwrite' replaces it; 'backup'\nrenames it to name.<UTC time>.ext first and writes the new one at the path; 'keep' leaves it\nand writes the new one to name.<UTC time>.ext. The .mmd and its .md are handled together.\nWithout this option a file an earlier --erd wrote is backed up, and a file that was not\nwritten by --erd is kept.",
+          "arguments": [
+            {
+              "name": "ERD_EXISTING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--erd-html",
+          "recursive": false,
+          "hidden": false,
+          "description": "With --erd, also write a web page (a .html file of the same path and base name) that draws the\ndiagram in a browser. The page loads Mermaid from a CDN, so it needs internet access to draw."
+        },
+        {
+          "name": "--verbose",
+          "recursive": false,
+          "hidden": false,
+          "description": "Also write what the command is doing (each file read, the server version, the time each step\ntook, the counts) to standard error, prefixed '[verbose]'. Secrets in the text are masked.\nCannot be combined with --quiet."
+        },
+        {
+          "name": "--quiet",
+          "recursive": false,
+          "hidden": false,
+          "description": "Write only the command's result and its errors: no progress lines, no warnings, no notices.\nErrors, refusals, and the exit code are unchanged. Cannot be combined with --verbose."
+        },
+        {
+          "name": "--help",
+          "recursive": false,
+          "hidden": false,
+          "description": "Show help and usage information",
+          "aliases": [
+            "-h"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "document",
+      "hidden": false,
+      "description": "Writes the documentation of a database: a data dictionary (schemas, tables with their columns,\nkeys, constraints, triggers, row-level security policies, and indexes, views, functions and\nprocedures, types, and sequences) and an entity relationship diagram, as HTML, Markdown, and JSON.\nIt documents the project's SQL files, or with --source-connection a live database, and the result\nis the same either way.\nWhat an object's comment says is part of the documentation. Write it with COMMENT ON: the text is\nthe description, and lines that start with @tag: value add structure. A comment can be left plain;\nevery tag is optional. The tags are:\n@business-name     the name business users know it by\n@description       the description (the text before the first tag is the description too; both\nare shown)\n@owner             who is responsible for the meaning of the data (not the database owner)\n@classification    the data classification, in whatever scheme you use\n@pii               true or false (yes and no work too)\n@deprecated        alone, or with the reason or the replacement\n@since-version     the release it appeared in\n@since-date        an ISO 8601 date (2026-10-02) or date and time (2026-10-02T14:03:00Z)\n@retention-months  how many months the data is kept (a whole number above zero)\n@retention-date    the UTC date (or time ending in Z) it is kept until; not together with\n@retention-months\n@example           a sample value (may be repeated)\n@see-also          another object (app.orders) or a URL (may be repeated)\nSome tags apply only to some objects (pii: tables, views, columns; classification and the\nretention tags: schemas, tables, views, columns; @example: columns, constraints, routines, types);\none on another kind of object is shown with a warning that does not change the exit code. Any\nother @name: value is kept and shown as a custom attribute, and is never checked. A value\ncontinues on the indented lines after it.\nCOMMENT ON COLUMN app.customer.email IS $$\nThe address receipts and password resets are sent to.\n@business-name: Customer Email\n@pii: true\n@classification: confidential\n@retention-months: 84\n@example: jane@example.com\n@see-also: app.customer\n$$;\nA tag whose value cannot be read is shown with the object and listed in a summary. The files are\nstill written; the exit code is 1 after such an error unless --no-fail-on-doc-errors is given. A\nschema's, a table constraint's, a trigger's, or a policy's comment is its description. Comments on\nevent triggers, rules, and domains' constraints are not read (pgproj does not model them yet).\nOutput:\n- --format chooses the formats (html and json by default).\n- --output is the directory (docs by default, under the directory of pgproj.json). Files already\nthere are backed up to name.<UTC time>.ext if document wrote them and kept if not, unless\n--existing says otherwise.\n- --schemas or --exclude-schemas limit the document (and the diagram) to some schemas; run the\ncommand once per schema for a document of each.\n- The HTML page loads Mermaid from a CDN to draw the diagram, so it needs internet access to\nshow it.\n--verbose also writes each step and the time taken to standard error; --quiet writes only the\nerrors (to standard error).",
+      "options": [
+        {
+          "name": "--project",
+          "recursive": false,
+          "hidden": false,
+          "description": "Path to the pgproj.json project file to document. Defaults to 'pgproj.json' in the current\ndirectory. Not read when --source-connection is given.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--source-connection",
+          "recursive": false,
+          "hidden": false,
+          "description": "Document this live PostgreSQL database (the source) instead of the project's files. With no\nvalue, the PGPROJ_SOURCE_CONNECTION environment variable is used, then sourceConnectionString\nfrom pgproj.json.",
+          "arguments": [
+            {
+              "name": "CONNECTION_STRING",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--format",
+          "recursive": false,
+          "hidden": false,
+          "description": "The formats to write: html, markdown, and json, as a comma-separated list or the option\nrepeated. Defaults to html and json.",
+          "arguments": [
+            {
+              "name": "HTMLMARKDOWNJSON",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--output",
+          "recursive": false,
+          "hidden": false,
+          "description": "The directory to write database-documentation.html, .md, and .json to. Relative to the\ndirectory of pgproj.json (or to the current directory with --source-connection). Defaults to\n'docs'.",
+          "arguments": [
+            {
+              "name": "DIRECTORY",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--existing",
+          "recursive": false,
+          "hidden": false,
+          "description": "What to do when a file is already there: 'overwrite' replaces it; 'backup' renames it to\nname.<UTC time>.ext first and writes the new one at the path; 'keep' leaves it and writes the\nnew one to name.<UTC time>.ext. All the files are handled together. Without this option a file\n'document' wrote is backed up, and a file it did not write is kept.",
+          "arguments": [
+            {
+              "name": "EXISTING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--schemas",
+          "recursive": false,
+          "hidden": false,
+          "description": "Document only these schemas (and draw only their tables), as a comma-separated list or the\noption repeated. 'public' is only included if it is named. Cannot be combined with\n--exclude-schemas. A name is folded to lower case unless it is in double quotes, as pg_dump -n\ndoes.",
+          "arguments": [
+            {
+              "name": "SCHEMAS",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--exclude-schemas",
+          "recursive": false,
+          "hidden": false,
+          "description": "Document every schema except these, in the same list format. Cannot be combined with",
+          "arguments": [
+            {
+              "name": "SCHEMAS",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--schemas.",
+          "recursive": false,
+          "hidden": false
+        },
+        {
+          "name": "--no-fail-on-doc-errors",
+          "recursive": false,
+          "hidden": false,
+          "description": "Exit with 0 even when a comment's tags have errors (a date that is not ISO 8601, both\nretention tags, ...). The files are written and the errors listed either way; by default the\nexit code is 1 after an error."
+        },
+        {
+          "name": "--verbose",
+          "recursive": false,
+          "hidden": false,
+          "description": "Also write what the command is doing (each file read, the server version, the time each step\ntook, the counts) to standard error, prefixed '[verbose]'. Secrets in the text are masked.\nCannot be combined with --quiet."
+        },
+        {
+          "name": "--quiet",
+          "recursive": false,
+          "hidden": false,
+          "description": "Write only the command's result and its errors: no progress lines, no warnings, no notices.\nErrors, refusals, and the exit code are unchanged. Cannot be combined with --verbose."
+        },
+        {
+          "name": "--help",
+          "recursive": false,
+          "hidden": false,
+          "description": "Show help and usage information",
+          "aliases": [
+            "-h"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "init",
+      "hidden": false,
+      "description": "Connects to a live PostgreSQL database, reads its schema, and writes a new pgproj project from it:\na generated pgproj.json and one SQL file per object.\nWhere each object is written:\n- One file per table, view, function, procedure, sequence, type, aggregate, operator, collation,\ntext search dictionary and configuration, cast, event trigger, and publication.\n- A table's constraints, indexes, triggers, row-level security policies, rules, extended\nstatistics, and grants live alongside it, in the table's file. A materialized view's indexes\nlive in the view's file.\n- Schema-level and default-privilege grants, and a schema's comment, live in the schema's own\nfile.\n- An object's owner and comment live beside the object; a constraint's, trigger's, or policy's\ncomment follows it.\nRefuses to overwrite an existing pgproj.json or write into a non-empty output directory unless\n--force is given.\nWhen a function body or a type names another function or type without a schema, because the\ndatabase found it through the search_path of the session that created it, the generated\npgproj.json sets \"searchPath\" to the fewest schemas that find them all, followed by public, so the\nproject builds. init says so when it does.\nThe generated pgproj.json's sourceConnectionString is --source-connection as given, with the\npassword replaced by a placeholder; it records where the project came from, and document\n--source-connection with no value reads it. It is never the database diff and publish change: name\nthat with --target-connection, the PGPROJ_TARGET_CONNECTION environment variable, or\ntargetConnectionString, which init does not write.\nNot read by pgproj, so absent from the scaffolded project even if the database has them:\n- roles and their settings (role memberships are scaffolded)\n- text search parsers and templates (a text search configuration and a dictionary are\nscaffolded)\n- tablespaces (a table's TABLESPACE clause is scaffolded)\n- subscriptions\n- operator classes and families\n- conversions\n- shell types with no definition (a base type is scaffolded, with its functions)\n- languages\n- transforms\n- access methods\n- security labels\n- database-level settings\n- comments on event triggers, rules, operators, aggregates, casts, publications, and a domain's\nconstraints (the objects themselves are scaffolded)\n- indexes PostgreSQL marks INVALID, left by a failed CREATE INDEX CONCURRENTLY (each is named)\nCheck for them before relying on the scaffold as complete.\nChoosing what is scaffolded:\n- --schemas scaffolds only the schemas listed; --exclude-schemas scaffolds all but the schemas\nlisted (not both). The generated pgproj.json lists the schemas that were modeled.\n- --exclude-grants/--exclude-role-memberships/--exclude-owners skip scaffolding that category,\nand are also written into the generated pgproj.json so later build/diff/publish runs keep\nmatching.\nA database with a schema per tenant (--tenant-prefix tenant, where the tenants are tenant_acme,\ntenant_globex, ...):\n- The shared schemas are scaffolded as usual; the tenants' are not.\n- One tenant (the first by name, or --tenant-from acme) is scaffolded into the Tenant folder of\n--output, with its schema name taken out, so it reads as the template every tenant is built\nfrom. Where it names the schema itself (GRANT ... ON SCHEMA), it names the prefix, the\ntemplate's stand-in schema.\n- The other tenants are compared with the template, and each that differs is named; pgproj diff\nshows how.\n- pgproj.json gets a \"tenants\" block: the template folder and the prefix, and, with\n--tenant-file, tenants.csv listing the tenants found, or, with --tenant-query, the query that\nlists them. See docs/notes/tenants.md.\nOther files:\n- --report writes a Markdown report of the run at the root of --output.\n- --erd writes a Mermaid entity relationship diagram of the scaffolded tables (erd-<time>.mmd in\nthe directory of pgproj.json, or the path given), built from the new SQL files; the report\nlinks it.\n- --erd-schemas/--erd-exclude-schemas narrow the diagram to some schemas.\n- --erd-html also writes a web page that draws the diagram in a browser (it loads Mermaid from a\nCDN).\n- --erd-existing overwrite|backup|keep says what to do with a file already at the path (the\ndefault backs up a file --erd wrote and keeps any other).\n--verbose also writes each step, its time, and each file written to standard error. --quiet writes\nnothing but errors (including the notice above, so check it before relying on the scaffold).",
+      "options": [
+        {
+          "name": "--project",
+          "recursive": false,
+          "hidden": false,
+          "description": "Path to write the new pgproj.json file to. Defaults to 'pgproj.json' in the current directory.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--source-connection",
+          "recursive": false,
+          "hidden": false,
+          "description": "PostgreSQL connection string of the database to read the schema from (the source). If not\ngiven, the PGPROJ_SOURCE_CONNECTION environment variable is used; one of them is required.",
+          "arguments": [
+            {
+              "name": "CONNECTION_STRING",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--output",
+          "recursive": false,
+          "hidden": false,
+          "description": "Base directory to write the scaffolded SQL files to, relative to --project's directory unless\nabsolute. Created (including any missing parent directories) if it doesn't already exist.\nDefaults to './sql'.",
+          "aliases": [
+            "-o"
+          ],
+          "arguments": [
+            {
+              "name": "DIRECTORY",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--name",
+          "recursive": false,
+          "hidden": false,
+          "description": "Name for the generated pgproj.json's \"name\" field. Defaults to the database name from",
+          "arguments": [
+            {
+              "name": "NAME",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--source-connection.",
+          "recursive": false,
+          "hidden": false
+        },
+        {
+          "name": "--force",
+          "recursive": false,
+          "hidden": false,
+          "description": "Overwrite an existing pgproj.json at --project or write into a non-empty --output directory.\nWithout this, init refuses to touch either."
+        },
+        {
+          "name": "--exclude-grants",
+          "recursive": false,
+          "hidden": false,
+          "description": "Don't scaffold object/schema/column privilege grants. When given, the generated pgproj.json\nalso sets excludeGrants: true, so later build/diff/publish runs keep matching what was\nscaffolded."
+        },
+        {
+          "name": "--exclude-role-memberships",
+          "recursive": false,
+          "hidden": false,
+          "description": "Don't scaffold role memberships (GRANT role TO grantee). When given, the generated pgproj.json\nalso sets excludeRoleMemberships: true, so later build/diff/publish runs keep matching what\nwas scaffolded."
+        },
+        {
+          "name": "--exclude-owners",
+          "recursive": false,
+          "hidden": false,
+          "description": "Don't scaffold object owners (ALTER ... OWNER TO). When given, the generated pgproj.json also\nsets excludeOwners: true, so later build/diff/publish runs keep matching what was scaffolded."
+        },
+        {
+          "name": "--schemas",
+          "recursive": false,
+          "hidden": false,
+          "description": "Scaffold only these schemas, as a comma-separated list or the option repeated. A schema not\nnamed is left out, and 'public' is only included if it is named. Cannot be combined with\n--exclude-schemas. A name the database lacks is an error. The generated pgproj.json lists the\nschemas it modeled. A name is folded to lower case unless it is in double quotes, as pg_dump",
+          "arguments": [
+            {
+              "name": "SCHEMAS",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "-n",
+          "recursive": false,
+          "hidden": false,
+          "arguments": [
+            {
+              "name": "DOES",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--exclude-schemas",
+          "recursive": false,
+          "hidden": false,
+          "description": "Scaffold every schema except these, as a comma-separated list or the option repeated. Cannot\nbe combined with --schemas. The generated pgproj.json lists the schemas it modeled. A name is\nfolded to lower case unless it is in double quotes, as pg_dump -n does.",
+          "arguments": [
+            {
+              "name": "SCHEMAS",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--report",
+          "recursive": false,
+          "hidden": false,
+          "description": "Also write init-report-<yyyy-MM-dd-HH-mm-ss>.md (the time in UTC) at the root of --output: the\narguments used, a summary, every object modeled with its file, what was not modeled (not\nsupported, or excluded), and what is cluster-wide."
+        },
+        {
+          "name": "--tenant-prefix",
+          "recursive": false,
+          "hidden": false,
+          "description": "Scaffold a database with a schema per tenant (G-290): the schemas named <prefix>_... are\ntenants. One of them becomes the template (the Tenant folder, written without its schema\nname), the others are compared with it and those that differ are named, the shared schemas are\nscaffolded as usual, and pgproj.json gets a \"tenants\" block. Folded to lower case unless in\ndouble quotes.",
+          "arguments": [
+            {
+              "name": "PREFIX",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--tenant-from",
+          "recursive": false,
+          "hidden": false,
+          "description": "With --tenant-prefix: the tenant (its identifier, acme for tenant_acme) to scaffold the\ntemplate from. Defaults to the first tenant by name.",
+          "arguments": [
+            {
+              "name": "IDENTIFIER",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--tenant-file",
+          "recursive": false,
+          "hidden": false,
+          "description": "With --tenant-prefix: also write tenants.csv beside pgproj.json, listing the tenants found,\nand point pgproj.json's \"tenants\" at it, so the tenants are that list from now on (pgproj\ncreates a listed tenant's schema). Not with --tenant-query."
+        },
+        {
+          "name": "--tenant-query",
+          "recursive": false,
+          "hidden": false,
+          "description": "With --tenant-prefix: write this query into pgproj.json's \"tenants\", so the tenants are the\nidentifiers it returns from now on (pgproj creates a returned tenant's schema). Not run by\ninit. Not with --tenant-file.",
+          "arguments": [
+            {
+              "name": "SQL",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--erd",
+          "recursive": false,
+          "hidden": false,
+          "description": "Also write an entity relationship diagram of the project's tables as Mermaid, built from the\nproject's SQL files (not from a database): a bare .mmd file, and for build, diff, and publish\na companion .md file of the same name that links and shows it. The optional value is the\nfile's path, relative to the directory of pgproj.json unless absolute; a .mmd or .md extension\nis replaced, any other is kept and .mmd is added. Without a value the file is\nerd-<yyyy-MM-dd-HH-mm-ss>.mmd (the time in UTC) in the directory of pgproj.json. Nothing is\nwritten if the project has errors. The diagram comes from the project, not a database, so\npublish --dry-run writes it too.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--erd-schemas",
+          "recursive": false,
+          "hidden": false,
+          "description": "With --erd, draw only the tables in these schemas, as a comma-separated list or the option\nrepeated. A foreign key from a drawn table to a table in a schema left out is drawn to a stub\nmarked (external). 'public' is only drawn if it is named. A name the project has no table in\nis an error. Cannot be combined with --erd-exclude-schemas. A name is folded to lower case\nunless it is in double quotes, as pg_dump -n does.",
+          "arguments": [
+            {
+              "name": "SCHEMAS",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--erd-exclude-schemas",
+          "recursive": false,
+          "hidden": false,
+          "description": "With --erd, draw every table except those in these schemas, in the same list format. Cannot be\ncombined with --erd-schemas.",
+          "arguments": [
+            {
+              "name": "SCHEMAS",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--erd-existing",
+          "recursive": false,
+          "hidden": false,
+          "description": "With --erd, what to do when a file is already at the path: 'overwrite' replaces it; 'backup'\nrenames it to name.<UTC time>.ext first and writes the new one at the path; 'keep' leaves it\nand writes the new one to name.<UTC time>.ext. The .mmd and its .md are handled together.\nWithout this option a file an earlier --erd wrote is backed up, and a file that was not\nwritten by --erd is kept.",
+          "arguments": [
+            {
+              "name": "ERD_EXISTING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--erd-html",
+          "recursive": false,
+          "hidden": false,
+          "description": "With --erd, also write a web page (a .html file of the same path and base name) that draws the\ndiagram in a browser. The page loads Mermaid from a CDN, so it needs internet access to draw."
+        },
+        {
+          "name": "--verbose",
+          "recursive": false,
+          "hidden": false,
+          "description": "Also write what the command is doing (each file read, the server version, the time each step\ntook, the counts) to standard error, prefixed '[verbose]'. Secrets in the text are masked.\nCannot be combined with --quiet."
+        },
+        {
+          "name": "--quiet",
+          "recursive": false,
+          "hidden": false,
+          "description": "Write only the command's result and its errors: no progress lines, no warnings, no notices.\nErrors, refusals, and the exit code are unchanged. Cannot be combined with --verbose."
+        },
+        {
+          "name": "--help",
+          "recursive": false,
+          "hidden": false,
+          "description": "Show help and usage information",
+          "aliases": [
+            "-h"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "publish",
+      "hidden": false,
+      "description": "Parse the project's SQL files, build the semantic model, diff it against a live PostgreSQL\ndatabase, and generate a deployment script that brings the database up to date.\nThe database to update comes from --target-connection, the PGPROJ_TARGET_CONNECTION environment\nvariable, or the targetConnectionString property in pgproj.json, in that order; one of them is\nrequired.\nWith --source-connection, a live database is the desired state in place of the project's SQL files\n(environment promotion, dev -> QA -> prod): the target is changed to match the source. The first\noutput line says \"Source A -> Target B\". The source is read as one consistent snapshot in short\nread-only transactions, so it is not locked for the whole read (a source that changes while it is\nread fails the run: run it again), and must not be the target; every check (destructive changes,\nlocks, superuser statements, roles, tablespaces, server version) runs against the target, and what\nexists only in the target is dropped as in any publish (with --allow-destructive). The project's\nschemas, searchPath, exclude options (use --exclude-owners and --exclude-grants when environments\ndiffer), and pre/post-deploy scripts still apply, the scripts running against the target;\npgproj.json may be absent. Not for a project with tenants.\nA project with tenants (\"tenants\" in pgproj.json, a schema per tenant built from one template) is\npublished in parts: the shared changes in one transaction, with the pre- and post-deploy scripts,\nthen each tenant in a transaction of its own, its script starting with SET search_path TO the\ntenant's schema. A tenant the tenant query or file lists whose schema does not exist yet has it\ncreated. Every part is checked before anything runs; a failure stops the run, says what was\npublished, which part failed (rolled back), and what was not started, and publishing again\nfinishes. A schema the query or file no longer lists is never dropped: a warning says to drop it\nby other means. --tenants a,b publishes only those tenants. A tenant's own scripts\n(tenants.predeploy and tenants.postdeploy) run in its transaction, around the template's changes,\nwith :\"tenant_schema\", :'tenant_schema', and :'tenant_id' filled in; a file starting with --\npgproj: run when=tenant-changed or when=tenant-created runs only then, and a file of the project's\nown scripts marked when=changed only when there are changes. A printed or written script has a\nline before each tenant's part. See docs/notes/tenants.md.\nVariables in the pre- and post-deploy scripts: a script may name a value with psql's syntax,\n:'name' (a string) or :\"name\" (an identifier), instead of writing it, for a secret or a value that\ndiffers between environments. --execute fills each in from the environment variable\nPGPROJ_VAR_<name> (PGPROJ_VAR_app_password for :'app_password'), only in what it runs, and refuses\nto run when one is not set; the value is never printed, and is masked in any error. A printed or\nwritten script keeps the variables as written, and a warning names them: run it with psql -v\nname=value -f <file>. The server may still log a statement it runs (log_statement); see\ndocs/notes/variables.md.\nPrinting, saving, or running the script:\n- By default the script is printed to the console. Use --output to save it to a file, and\n--execute to run it directly against the database (use --dry-run to preview without running\nit).\n- --execute runs the script in a single transaction. A script that is printed or written carries\nthe same transaction (BEGIN; ... COMMIT;), so psql -f <file> applies all of it or, when a\nstatement fails, none of it; do not add psql's --single-transaction.\n- --execute refuses to run a script that can discard data unless --allow-destructive is also\ngiven.\n- Before anything runs, a warning names each change that rewrites, scans, or blocks writes to a\ntable that already exists (a column type change, SET NOT NULL, a new index or constraint, SET\nACCESS METHOD, ...), which on a large table holds its lock for as long as it takes.\n- Before anything runs, a warning names each statement that gives PUBLIC (every role, including\nroles created later) a privilege it does not have now, says what every role can then do, and\nhow to keep it revoked: PostgreSQL's default given back to a type, domain, function,\nprocedure, or the public schema the database has it revoked on, because the project does not\nrevoke it (REVOKE ... FROM PUBLIC, which init writes); a rule that revokes it for new\nfunctions or types (ALTER DEFAULT PRIVILEGES ... REVOKE ... FROM PUBLIC) the project does not\nhave; and a grant to PUBLIC the project adds on an object that exists. A SECURITY DEFINER\nroutine is marked. --allow-destructive does not cover it, as it takes nothing away.\n- --lock-timeout <duration> bounds how long each statement waits for a lock: past it, the script\nis rolled back and the statement named, instead of the publish stalling everything behind it.\n- --concurrently moves the slow part of new indexes and constraints on tables that already exist\nout of the transaction: after it commits, each index is built with CREATE INDEX CONCURRENTLY\n(on a partitioned table: created ON ONLY the parent, then built on each partition and\nattached; one the project itself writes ON ONLY a partitioned table builds nothing and is\ncreated in the transaction), a changed index is built under a temporary name and swapped in,\nand each new foreign key or CHECK constraint, added NOT VALID in the transaction, is\nvalidated. These statements run one at a time, each on its own; a failed one has what it built\ndropped, is named with the error, and the next publish --concurrently does the rest. A printed\nor written script has them after its COMMIT, below a line that says so; run it with psql -v\nON_ERROR_STOP=1 -f <file>, so they are not run after a failed transaction.\n- An index PostgreSQL marks INVALID (left by a failed CREATE INDEX CONCURRENTLY) is rebuilt:\nconcurrently with --concurrently, in the transaction without it.\n- --execute refuses a script with statements only a superuser can run (an event trigger; ALTER\nTABLE ... TRIGGER ALL on foreign-key triggers; a LEAKPROOF routine or one in an untrusted\nlanguage such as c; a base type, its shell, or ALTER TYPE ... SET on one) unless\n--allow-superuser-statements is also given, and then refuses a connected role that is not a\nsuperuser, before running anything. A printed or written script starts with a comment naming\nthem, and a warning says so.\n- --execute refuses a script estimated to need more locks than the server's lock table holds\n(max_locks_per_transaction * (max_connections + max_prepared_transactions); one transaction\nkeeps every relation it changes locked until it commits) unless --allow-lock-limit is also\ngiven; from 80% of it, publish warns, and a printed or written script is only warned about.\n- --execute also refuses, before running anything, a project that names a tablespace or a role\nthe server lacks or uses a feature the server's version lacks, or that changes a collation, a\ntext search dictionary's template, or a configuration's parser that something still uses (it\nnames each one); --dry-run and --output only warn about the first three.\nComments only:\n- --comments-only deploys just the COMMENT ON statements the script would contain, to publish\ndocumentation (see documentation.md) without touching the schema; every other change is left\nfor a later publish, and the predeploy and postdeploy scripts are not included.\n- A comment on an object the database does not have yet is skipped: the statement runs in a DO\nblock that reports a warning (\"pgproj publish --comments-only skipped a comment\") and goes on,\nso the script also runs under psql. Publish again without --comments-only to create the object\nand set its comment.\n- It works with --execute, --dry-run, and --output as usual. The checks that guard other changes\n(--allow-destructive, a missing tablespace or role, a feature the server lacks) do not apply,\nbecause nothing else is deployed.\nSchemas are never dropped: a schema the database has that the project no longer uses is left in\nplace (its objects are dropped as usual), and a warning names it.\n--exclude-grants/--exclude-role-memberships/--exclude-owners override pgproj.json's\nexcludeGrants/excludeRoleMemberships/excludeOwners for this run, in either direction.\nDiagram:\n- --erd also writes an entity relationship diagram of the project's tables (Mermaid, from the\nSQL files, not the database): erd-<time>.mmd and a companion erd-<time>.md in the directory of\npgproj.json, or the path given after --erd. It is written before the database is read, so\n--dry-run writes it too.\n- --erd-schemas/--erd-exclude-schemas (not both) narrow the diagram to some schemas; a foreign\nkey out of them is drawn to an (external) stub.\n- --erd-html also writes a web page (erd-<time>.html) that draws the diagram in a browser; it\nloads Mermaid from a CDN.\n- --erd-existing overwrite|backup|keep says what to do with a file already at the path; by\ndefault a file --erd wrote is backed up to name.<UTC time>.ext and any other file is kept.\n--verbose also writes each step and its time to standard error. --quiet leaves out the progress\nlines and warnings; the script (when it is printed), errors, and refusals are still written.\nWhen the change drops, renames, or retypes something the body of a PL/pgSQL routine names (a table\nor view, a function or procedure, a qualified column), a warning says which routine names what:\nPostgreSQL records no dependency for such a body, so nothing stops the change and the routine\nfails when it runs. The script and its order are unchanged.",
+      "options": [
+        {
+          "name": "--project",
+          "recursive": false,
+          "hidden": false,
+          "description": "Path to the pgproj.json project file. Defaults to 'pgproj.json' in the current directory.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--target-connection",
+          "recursive": false,
+          "hidden": false,
+          "description": "PostgreSQL connection string of the database to update. If not given, the\nPGPROJ_TARGET_CONNECTION environment variable is used, then targetConnectionString from\npgproj.json.",
+          "arguments": [
+            {
+              "name": "CONNECTION_STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--source-connection",
+          "recursive": false,
+          "hidden": false,
+          "description": "Use this live database (the source) as the desired state, in place of the project's SQL files:\nthe target is made to match it. The project's pgproj.json still supplies schemas, searchPath,\nthe exclude options, and the pre/post-deploy scripts, which run against the target; the\nproject file may be absent. With no value, the PGPROJ_SOURCE_CONNECTION environment variable\nis used. Only this option on the command line turns the mode on; the variable alone never\ndoes. The source is read as one consistent snapshot in short read-only transactions, so it is\nnot locked for the whole read (a source that changes while it is read fails the run: run it\nagain), and must not be the target. Not for a project with tenants.",
+          "arguments": [
+            {
+              "name": "CONNECTION_STRING",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--execute",
+          "recursive": false,
+          "hidden": false,
+          "description": "Execute the generated deployment script against PostgreSQL after it is generated."
+        },
+        {
+          "name": "--output",
+          "recursive": false,
+          "hidden": false,
+          "description": "File path to write the generated SQL deployment script to.",
+          "arguments": [
+            {
+              "name": "FILE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--dry-run",
+          "recursive": false,
+          "hidden": false,
+          "description": "Print the generated deployment script without executing it, even if --execute is set."
+        },
+        {
+          "name": "--allow-destructive",
+          "recursive": false,
+          "hidden": false,
+          "description": "Allow --execute to run a script that can discard data or access: a dropped table (a foreign\ntable too), column, materialized view, extension, or composite type field; a changed column\ntype that can lose a value (a widening such as varchar(50) to varchar(100) or int to bigint is\nnot one); a label removed from an enum type that columns use; a field of a composite type that\ncolumns use changed to a type that can lose a value; a cast, operator, aggregate, rule,\npublication, event trigger, foreign server, or user mapping that is dropped and not created\nagain; a revoked grant or role membership; or a changed owner. Without this flag, --execute\nrefuses to run such a script and lists the affected operations."
+        },
+        {
+          "name": "--comments-only",
+          "recursive": false,
+          "hidden": false,
+          "description": "Deploy only the COMMENT ON statements of the script (on schemas, tables, columns, constraints,\nand the other objects that take a comment), and nothing else: no schema changes, no grants or\nowners, and not the predeploy or postdeploy script. A comment on an object the database does\nnot have yet (a new table, say) is skipped, with a warning that names it."
+        },
+        {
+          "name": "--allow-superuser-statements",
+          "recursive": false,
+          "hidden": false,
+          "description": "Allow --execute to run statements that PostgreSQL lets only a superuser run: a created,\nchanged, or dropped event trigger, a table's internal (foreign-key) triggers enabled or\ndisabled (ALTER TABLE ... TRIGGER ALL), a function or procedure created or replaced LEAKPROOF\nor in an untrusted language (c, internal, plpython3u, ...), and a base type or its shell\ncreated, or its options changed with ALTER TYPE ... SET. It is consent for this run, not a\nrole switch: without it, --execute refuses such a script even for a superuser and lists the\nstatements; with it, a role that is not a superuser is refused before anything runs."
+        },
+        {
+          "name": "--allow-lock-limit",
+          "recursive": false,
+          "hidden": false,
+          "description": "Allow --execute to run a script estimated to need more locks than the server's lock table\nholds (max_locks_per_transaction * (max_connections + max_prepared_transactions)). The whole\nscript is one transaction, which keeps every relation it creates, alters, or drops locked\nuntil it commits, so such a script is likely to fail partway with \"out of shared memory\" and\nroll back. Without this flag, --execute refuses it."
+        },
+        {
+          "name": "--apply-secrets",
+          "recursive": false,
+          "hidden": false,
+          "description": "Send the secrets of user mappings that already exist again, for a password that changed in\nPGPROJ_VAR_<name>: every variable the project's user mappings name, or only the variables\nlisted (a comma-separated list or the option repeated). A secret is otherwise sent only when\nits mapping is created. Each is an ALTER USER MAPPING ... OPTIONS (SET password :'name') in\nthe script, which only --execute fills in. A name no user mapping's options use is refused\nbefore anything runs.",
+          "arguments": [
+            {
+              "name": "NAMES",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--lock-timeout",
+          "recursive": false,
+          "hidden": false,
+          "description": "Wait at most this long for each lock the script needs (5s, 500ms, 2min): a statement that\ncannot get its lock in time fails, the whole script is rolled back, and the error names the\nstatement, instead of waiting behind a long transaction and blocking everything that queues\nbehind it. Off unless given. A printed or written script starts with SET lock_timeout. It also\nbounds the wait for each lock taken while the server renders the project's objects to compare\nthem, and while it reads the database, before anything is written (2s when not given; see diff",
+          "arguments": [
+            {
+              "name": "DURATION",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--concurrently",
+          "recursive": false,
+          "hidden": false,
+          "description": "Build new indexes on tables that already exist with CREATE INDEX CONCURRENTLY, and check new\nforeign keys and CHECK constraints after adding them NOT VALID, after the transaction commits\nand one statement at a time, so they do not block writes to the table while they run. A new\nunique constraint, or a primary key on columns that are already NOT NULL, is built the same\nway and added USING INDEX; a changed index is built under a temporary name and swapped in. If\none of those statements fails, what it was building is dropped, the error names it, and\nrunning publish --concurrently again does the rest."
+        },
+        {
+          "name": "--tenants",
+          "recursive": false,
+          "hidden": false,
+          "description": "Publish only these tenants, by identifier (acme, not tenant_acme), as a comma-separated list\nor the option repeated: to try a change on a few tenants, to finish after a run that stopped,\nor to set up a new one. Only for a project with tenants; each must be a tenant the project\nalready has. The shared schemas are published either way.",
+          "arguments": [
+            {
+              "name": "IDENTIFIERS",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--exclude-grants",
+          "recursive": false,
+          "hidden": false,
+          "description": "Exclude object/schema/column privilege grants from the model. Overrides the excludeGrants\nvalue from pgproj.json (pass explicitly in either direction). Included by default."
+        },
+        {
+          "name": "--exclude-role-memberships",
+          "recursive": false,
+          "hidden": false,
+          "description": "Exclude role memberships (GRANT role TO grantee) from the model. Overrides the\nexcludeRoleMemberships value from pgproj.json (pass explicitly in either direction). Included\nby default."
+        },
+        {
+          "name": "--exclude-owners",
+          "recursive": false,
+          "hidden": false,
+          "description": "Exclude object owners (ALTER ... OWNER TO) from the model. Overrides the excludeOwners value\nfrom pgproj.json (pass explicitly in either direction). Included by default."
+        },
+        {
+          "name": "--erd",
+          "recursive": false,
+          "hidden": false,
+          "description": "Also write an entity relationship diagram of the project's tables as Mermaid, built from the\nproject's SQL files (not from a database): a bare .mmd file, and for build, diff, and publish\na companion .md file of the same name that links and shows it. The optional value is the\nfile's path, relative to the directory of pgproj.json unless absolute; a .mmd or .md extension\nis replaced, any other is kept and .mmd is added. Without a value the file is\nerd-<yyyy-MM-dd-HH-mm-ss>.mmd (the time in UTC) in the directory of pgproj.json. Nothing is\nwritten if the project has errors. The diagram comes from the project, not a database, so\npublish --dry-run writes it too.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--erd-schemas",
+          "recursive": false,
+          "hidden": false,
+          "description": "With --erd, draw only the tables in these schemas, as a comma-separated list or the option\nrepeated. A foreign key from a drawn table to a table in a schema left out is drawn to a stub\nmarked (external). 'public' is only drawn if it is named. A name the project has no table in\nis an error. Cannot be combined with --erd-exclude-schemas. A name is folded to lower case\nunless it is in double quotes, as pg_dump -n does.",
+          "arguments": [
+            {
+              "name": "SCHEMAS",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--erd-exclude-schemas",
+          "recursive": false,
+          "hidden": false,
+          "description": "With --erd, draw every table except those in these schemas, in the same list format. Cannot be\ncombined with --erd-schemas.",
+          "arguments": [
+            {
+              "name": "SCHEMAS",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--erd-existing",
+          "recursive": false,
+          "hidden": false,
+          "description": "With --erd, what to do when a file is already at the path: 'overwrite' replaces it; 'backup'\nrenames it to name.<UTC time>.ext first and writes the new one at the path; 'keep' leaves it\nand writes the new one to name.<UTC time>.ext. The .mmd and its .md are handled together.\nWithout this option a file an earlier --erd wrote is backed up, and a file that was not\nwritten by --erd is kept.",
+          "arguments": [
+            {
+              "name": "ERD_EXISTING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--erd-html",
+          "recursive": false,
+          "hidden": false,
+          "description": "With --erd, also write a web page (a .html file of the same path and base name) that draws the\ndiagram in a browser. The page loads Mermaid from a CDN, so it needs internet access to draw."
+        },
+        {
+          "name": "--verbose",
+          "recursive": false,
+          "hidden": false,
+          "description": "Also write what the command is doing (each file read, the server version, the time each step\ntook, the counts) to standard error, prefixed '[verbose]'. Secrets in the text are masked.\nCannot be combined with --quiet."
+        },
+        {
+          "name": "--quiet",
+          "recursive": false,
+          "hidden": false,
+          "description": "Write only the command's result and its errors: no progress lines, no warnings, no notices.\nErrors, refusals, and the exit code are unchanged. Cannot be combined with --verbose."
+        },
+        {
+          "name": "--help",
+          "recursive": false,
+          "hidden": false,
+          "description": "Show help and usage information",
+          "aliases": [
+            "-h"
+          ]
+        }
+      ]
+    }
+  ],
+  "options": [
+    {
+      "name": "--help",
+      "recursive": false,
+      "hidden": false,
+      "description": "Show help and usage information",
+      "aliases": [
+        "-h"
+      ]
+    },
+    {
+      "name": "--version",
+      "recursive": false,
+      "hidden": false,
+      "description": "Show version information"
+    }
+  ]
+}

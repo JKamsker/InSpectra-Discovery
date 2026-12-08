@@ -2,8 +2,8 @@
   "opencli": "0.1-draft",
   "info": {
     "title": "mcusign",
-    "version": "1.0.2",
-    "description": "mcusign is a .NET version of the image signing part of MCUboot's Python imgtool, so firmware can be signed without installing Python. It supports signing with ECDSA P-256 keys (or hash only), image versions, header size and header padding, flash alignment and slot size checks, verifying images, printing the image digest, generating keys (optionally passphrase protected) and exporting the public key as C source for the bootloader. Command and option names match imgtool, and the output matches imgtool 2.1.0, apart from the randomised signature. RSA, P-384, Ed25519, encryption, dependencies, compression and Intel HEX files are not supported."
+    "version": "1.0.9",
+    "description": "mcusign is a .NET version of the image signing part of MCUboot's Python imgtool, so firmware can be signed without installing Python. It supports signing with ECDSA P-256, RSA-2048 or RSA-3072 keys (or hash only), image versions, header size and header padding, flash alignment and slot size checks, verifying images, printing the image digest, generating keys (optionally passphrase protected) and exporting the public key as C source for the bootloader. Command and option names match imgtool, and the output matches imgtool 2.1.0, apart from the randomised signature. P-384, Ed25519, encryption, dependencies, compression and Intel HEX files are not supported."
   },
   "x-inspectra": {
     "artifactSource": "startup-hook",
@@ -15,7 +15,7 @@
       "patchTarget": "Parse-postfix ()"
     },
     "cliFramework": "System.CommandLine",
-    "cliParsedDescription": "Signs MCUboot images with ECDSA P-256, compatible with imgtool."
+    "cliParsedDescription": "Signs MCUboot images with ECDSA P-256 or RSA, compatible with imgtool."
   },
   "options": [
     {
@@ -167,6 +167,74 @@
           "arguments": [
             {
               "name": "MAX_ALIGN",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--vector-to-sign",
+          "recursive": false,
+          "hidden": false,
+          "description": "Write to outfile the data to sign externally, digest or payload, instead of an image.",
+          "arguments": [
+            {
+              "name": "VECTOR_TO_SIGN",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--fix-sig",
+          "recursive": false,
+          "hidden": false,
+          "description": "File with an externally made signature, base64: DER or r||s for ECDSA, PSS for RSA.",
+          "arguments": [
+            {
+              "name": "FIX_SIG",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--fix-sig-pubkey",
+          "recursive": false,
+          "hidden": false,
+          "description": "PEM public key of --fix-sig.",
+          "arguments": [
+            {
+              "name": "FIX_SIG_PUBKEY",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--sig-out",
+          "recursive": false,
+          "hidden": false,
+          "description": "File to write the signature to, base64.",
+          "arguments": [
+            {
+              "name": "SIG_OUT",
               "required": true,
               "arity": {
                 "minimum": 1,
@@ -368,7 +436,7 @@
           "name": "--type",
           "recursive": false,
           "hidden": false,
-          "description": "Key type: ecdsa-p256.",
+          "description": "Key type: ecdsa-p256, rsa-2048, rsa-3072.",
           "aliases": [
             "-t"
           ],
