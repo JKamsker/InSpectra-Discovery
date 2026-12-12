@@ -1,0 +1,1702 @@
+{
+  "opencli": "0.1-draft",
+  "info": {
+    "title": "ppfd",
+    "version": "0.22.0",
+    "description": "Power Platform, but for developers who hate click-ops. Compiles ppfd projects into Dataverse solutions and deploys them with pac."
+  },
+  "x-inspectra": {
+    "artifactSource": "crawled-from-help",
+    "generator": "InSpectra.Gen",
+    "helpDocumentCount": 8
+  },
+  "commands": [
+    {
+      "name": "build",
+      "hidden": false,
+      "description": "Compile a project (a .ppfdproj file, or a folder with one), build its plugin\nprojects with `dotnet build`, write the unpacked solution to <output>/solution\nand pack it into <output>/<SolutionName>.zip with `pac solution pack`. Exits\nwith 1 if there are errors.",
+      "options": [
+        {
+          "name": "--output",
+          "recursive": false,
+          "hidden": false,
+          "description": "(build, deploy) Folder for the build output. Required.\n(init) Folder to create the project in. A new folder named <name> by default.",
+          "aliases": [
+            "-o"
+          ],
+          "arguments": [
+            {
+              "name": "OUTPUT",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--prefix",
+          "recursive": false,
+          "hidden": false,
+          "description": "(init) The publisher's customization prefix: 2 to 8 lowercase letters or\ndigits, starting with a letter. Required.",
+          "arguments": [
+            {
+              "name": "PREFIX",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--option-value-prefix",
+          "recursive": false,
+          "hidden": false,
+          "description": "(init) The start of every choice value, from 10000 to 99999. 10000 by default.",
+          "arguments": [
+            {
+              "name": "OPTION_VALUE_PREFIX",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--publisher",
+          "recursive": false,
+          "hidden": false,
+          "description": "(init) The publisher's name. The first word of <name> in lower case by\ndefault (contoso for ContosoCore).\n--display-name (init) The solution's display name. <name> split into words by default."
+        },
+        {
+          "name": "--empty",
+          "recursive": false,
+          "hidden": false,
+          "description": "(init) Leave out the example table."
+        },
+        {
+          "name": "--force",
+          "recursive": false,
+          "hidden": false,
+          "description": "(init) Add the project to a folder that already has other files."
+        },
+        {
+          "name": "--managed",
+          "recursive": false,
+          "hidden": false,
+          "description": "(build, deploy) Build a managed solution, for upgrade imports, whatever the\nproject file says. Set managed: true on the Solution to make it the default."
+        },
+        {
+          "name": "--unmanaged",
+          "recursive": false,
+          "hidden": false,
+          "description": "(build, deploy) Build an unmanaged solution, whatever the project file says."
+        },
+        {
+          "name": "--no-pack",
+          "recursive": false,
+          "hidden": false,
+          "description": "(build) Write the unpacked solution only, without running pac."
+        },
+        {
+          "name": "--environment",
+          "recursive": false,
+          "hidden": false,
+          "description": "(deploy) The environment's URL or ID. The active pac profile's by default.",
+          "arguments": [
+            {
+              "name": "ENVIRONMENT",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--settings-file",
+          "recursive": false,
+          "hidden": false,
+          "description": "(deploy) A deployment settings file, as `pac solution import --settings-file`\nreads it, with the environment variable values for this environment.\nChecked against the project first: an unknown schema name or a value that\ndoesn't suit its type stops the deployment.",
+          "arguments": [
+            {
+              "name": "SETTINGS_FILE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--dry-run",
+          "recursive": false,
+          "hidden": false,
+          "description": "(deploy) Check the environment and say what would happen, without building\nor importing."
+        },
+        {
+          "name": "--clean",
+          "recursive": false,
+          "hidden": false,
+          "description": "(sample) Delete the output folder first if it already has files in it."
+        }
+      ],
+      "arguments": [
+        {
+          "name": "NAME",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        },
+        {
+          "name": "PROJECT",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        },
+        {
+          "name": "FILE_OR_FOLDER",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        },
+        {
+          "name": "OUTPUT_FOLDER",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ],
+      "commands": [
+        {
+          "name": "check",
+          "hidden": false,
+          "description": "Report errors in ppfd files. A .ppfdproj file, or a folder with one, is checked\nas a whole project. Other files and folders are only parsed. Exits with 1 if\nthere are errors."
+        },
+        {
+          "name": "deploy",
+          "hidden": false,
+          "description": "Build a project like `build` and import it with `pac solution import`. Checks the\nenvironment first and picks a plain import (not installed yet), an upgrade\n(managed, which deletes what the new version no longer has) or an update\n(unmanaged). Refuses a managed deployment whose version isn't higher than the\ninstalled one, and a switch between managed and unmanaged. Environment\nvariable values for the environment come from --settings-file."
+        },
+        {
+          "name": "init",
+          "hidden": false,
+          "description": "Create a new project in a new folder named <name>, or the --output folder: a\n<name>.ppfdproj with a Publisher and a Solution, an example table in\nTables/Project.ppfd, and a .gitignore for build output. <name> is the solution's\nunique name. Refuses a folder that has a project, or other files without --force,\nand never overwrites a file."
+        },
+        {
+          "name": "install-location",
+          "hidden": false,
+          "description": "Print the folder ppfd is installed in."
+        },
+        {
+          "name": "lsp",
+          "hidden": false,
+          "description": "Run the ppfd language server over stdin and stdout. Editors start it to show\nerrors as you type and complete property names; you don't run it yourself."
+        },
+        {
+          "name": "sample",
+          "hidden": false,
+          "description": "Write the built-in round-trip sample solution as an unpacked solution folder,\nready for `pac solution pack`."
+        },
+        {
+          "name": "update",
+          "hidden": false,
+          "description": "Update ppfd to the latest version on nuget.org, the way it was installed: global\nor into a tool path. On Windows the update runs once this command has exited."
+        },
+        {
+          "name": "version",
+          "hidden": false,
+          "description": "Print ppfd's version. Same as --version."
+        }
+      ]
+    },
+    {
+      "name": "check",
+      "hidden": false,
+      "description": "Report errors in ppfd files. A .ppfdproj file, or a folder with one, is checked\nas a whole project. Other files and folders are only parsed. Exits with 1 if\nthere are errors.",
+      "options": [
+        {
+          "name": "--output",
+          "recursive": false,
+          "hidden": false,
+          "description": "(build, deploy) Folder for the build output. Required.\n(init) Folder to create the project in. A new folder named <name> by default.",
+          "aliases": [
+            "-o"
+          ],
+          "arguments": [
+            {
+              "name": "OUTPUT",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--prefix",
+          "recursive": false,
+          "hidden": false,
+          "description": "(init) The publisher's customization prefix: 2 to 8 lowercase letters or\ndigits, starting with a letter. Required.",
+          "arguments": [
+            {
+              "name": "PREFIX",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--option-value-prefix",
+          "recursive": false,
+          "hidden": false,
+          "description": "(init) The start of every choice value, from 10000 to 99999. 10000 by default.",
+          "arguments": [
+            {
+              "name": "OPTION_VALUE_PREFIX",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--publisher",
+          "recursive": false,
+          "hidden": false,
+          "description": "(init) The publisher's name. The first word of <name> in lower case by\ndefault (contoso for ContosoCore).\n--display-name (init) The solution's display name. <name> split into words by default."
+        },
+        {
+          "name": "--empty",
+          "recursive": false,
+          "hidden": false,
+          "description": "(init) Leave out the example table."
+        },
+        {
+          "name": "--force",
+          "recursive": false,
+          "hidden": false,
+          "description": "(init) Add the project to a folder that already has other files."
+        },
+        {
+          "name": "--managed",
+          "recursive": false,
+          "hidden": false,
+          "description": "(build, deploy) Build a managed solution, for upgrade imports, whatever the\nproject file says. Set managed: true on the Solution to make it the default."
+        },
+        {
+          "name": "--unmanaged",
+          "recursive": false,
+          "hidden": false,
+          "description": "(build, deploy) Build an unmanaged solution, whatever the project file says."
+        },
+        {
+          "name": "--no-pack",
+          "recursive": false,
+          "hidden": false,
+          "description": "(build) Write the unpacked solution only, without running pac."
+        },
+        {
+          "name": "--environment",
+          "recursive": false,
+          "hidden": false,
+          "description": "(deploy) The environment's URL or ID. The active pac profile's by default.",
+          "arguments": [
+            {
+              "name": "ENVIRONMENT",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--settings-file",
+          "recursive": false,
+          "hidden": false,
+          "description": "(deploy) A deployment settings file, as `pac solution import --settings-file`\nreads it, with the environment variable values for this environment.\nChecked against the project first: an unknown schema name or a value that\ndoesn't suit its type stops the deployment.",
+          "arguments": [
+            {
+              "name": "SETTINGS_FILE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--dry-run",
+          "recursive": false,
+          "hidden": false,
+          "description": "(deploy) Check the environment and say what would happen, without building\nor importing."
+        },
+        {
+          "name": "--clean",
+          "recursive": false,
+          "hidden": false,
+          "description": "(sample) Delete the output folder first if it already has files in it."
+        }
+      ],
+      "arguments": [
+        {
+          "name": "NAME",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        },
+        {
+          "name": "PROJECT",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        },
+        {
+          "name": "FILE_OR_FOLDER",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        },
+        {
+          "name": "OUTPUT_FOLDER",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ],
+      "commands": [
+        {
+          "name": "build",
+          "hidden": false,
+          "description": "Compile a project (a .ppfdproj file, or a folder with one), build its plugin\nprojects with `dotnet build`, write the unpacked solution to <output>/solution\nand pack it into <output>/<SolutionName>.zip with `pac solution pack`. Exits\nwith 1 if there are errors."
+        },
+        {
+          "name": "deploy",
+          "hidden": false,
+          "description": "Build a project like `build` and import it with `pac solution import`. Checks the\nenvironment first and picks a plain import (not installed yet), an upgrade\n(managed, which deletes what the new version no longer has) or an update\n(unmanaged). Refuses a managed deployment whose version isn't higher than the\ninstalled one, and a switch between managed and unmanaged. Environment\nvariable values for the environment come from --settings-file."
+        },
+        {
+          "name": "init",
+          "hidden": false,
+          "description": "Create a new project in a new folder named <name>, or the --output folder: a\n<name>.ppfdproj with a Publisher and a Solution, an example table in\nTables/Project.ppfd, and a .gitignore for build output. <name> is the solution's\nunique name. Refuses a folder that has a project, or other files without --force,\nand never overwrites a file."
+        },
+        {
+          "name": "install-location",
+          "hidden": false,
+          "description": "Print the folder ppfd is installed in."
+        },
+        {
+          "name": "lsp",
+          "hidden": false,
+          "description": "Run the ppfd language server over stdin and stdout. Editors start it to show\nerrors as you type and complete property names; you don't run it yourself."
+        },
+        {
+          "name": "sample",
+          "hidden": false,
+          "description": "Write the built-in round-trip sample solution as an unpacked solution folder,\nready for `pac solution pack`."
+        },
+        {
+          "name": "update",
+          "hidden": false,
+          "description": "Update ppfd to the latest version on nuget.org, the way it was installed: global\nor into a tool path. On Windows the update runs once this command has exited."
+        },
+        {
+          "name": "version",
+          "hidden": false,
+          "description": "Print ppfd's version. Same as --version."
+        }
+      ]
+    },
+    {
+      "name": "deploy",
+      "hidden": false,
+      "description": "Build a project like `build` and import it with `pac solution import`. Checks the\nenvironment first and picks a plain import (not installed yet), an upgrade\n(managed, which deletes what the new version no longer has) or an update\n(unmanaged). Refuses a managed deployment whose version isn't higher than the\ninstalled one, and a switch between managed and unmanaged. Environment\nvariable values for the environment come from --settings-file.",
+      "options": [
+        {
+          "name": "--output",
+          "recursive": false,
+          "hidden": false,
+          "description": "(build, deploy) Folder for the build output. Required.\n(init) Folder to create the project in. A new folder named <name> by default.",
+          "aliases": [
+            "-o"
+          ],
+          "arguments": [
+            {
+              "name": "OUTPUT",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--prefix",
+          "recursive": false,
+          "hidden": false,
+          "description": "(init) The publisher's customization prefix: 2 to 8 lowercase letters or\ndigits, starting with a letter. Required.",
+          "arguments": [
+            {
+              "name": "PREFIX",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--option-value-prefix",
+          "recursive": false,
+          "hidden": false,
+          "description": "(init) The start of every choice value, from 10000 to 99999. 10000 by default.",
+          "arguments": [
+            {
+              "name": "OPTION_VALUE_PREFIX",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--publisher",
+          "recursive": false,
+          "hidden": false,
+          "description": "(init) The publisher's name. The first word of <name> in lower case by\ndefault (contoso for ContosoCore).\n--display-name (init) The solution's display name. <name> split into words by default."
+        },
+        {
+          "name": "--empty",
+          "recursive": false,
+          "hidden": false,
+          "description": "(init) Leave out the example table."
+        },
+        {
+          "name": "--force",
+          "recursive": false,
+          "hidden": false,
+          "description": "(init) Add the project to a folder that already has other files."
+        },
+        {
+          "name": "--managed",
+          "recursive": false,
+          "hidden": false,
+          "description": "(build, deploy) Build a managed solution, for upgrade imports, whatever the\nproject file says. Set managed: true on the Solution to make it the default."
+        },
+        {
+          "name": "--unmanaged",
+          "recursive": false,
+          "hidden": false,
+          "description": "(build, deploy) Build an unmanaged solution, whatever the project file says."
+        },
+        {
+          "name": "--no-pack",
+          "recursive": false,
+          "hidden": false,
+          "description": "(build) Write the unpacked solution only, without running pac."
+        },
+        {
+          "name": "--environment",
+          "recursive": false,
+          "hidden": false,
+          "description": "(deploy) The environment's URL or ID. The active pac profile's by default.",
+          "arguments": [
+            {
+              "name": "ENVIRONMENT",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--settings-file",
+          "recursive": false,
+          "hidden": false,
+          "description": "(deploy) A deployment settings file, as `pac solution import --settings-file`\nreads it, with the environment variable values for this environment.\nChecked against the project first: an unknown schema name or a value that\ndoesn't suit its type stops the deployment.",
+          "arguments": [
+            {
+              "name": "SETTINGS_FILE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--dry-run",
+          "recursive": false,
+          "hidden": false,
+          "description": "(deploy) Check the environment and say what would happen, without building\nor importing."
+        },
+        {
+          "name": "--clean",
+          "recursive": false,
+          "hidden": false,
+          "description": "(sample) Delete the output folder first if it already has files in it."
+        }
+      ],
+      "arguments": [
+        {
+          "name": "NAME",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        },
+        {
+          "name": "PROJECT",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        },
+        {
+          "name": "FILE_OR_FOLDER",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        },
+        {
+          "name": "OUTPUT_FOLDER",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ],
+      "commands": [
+        {
+          "name": "build",
+          "hidden": false,
+          "description": "Compile a project (a .ppfdproj file, or a folder with one), build its plugin\nprojects with `dotnet build`, write the unpacked solution to <output>/solution\nand pack it into <output>/<SolutionName>.zip with `pac solution pack`. Exits\nwith 1 if there are errors."
+        },
+        {
+          "name": "check",
+          "hidden": false,
+          "description": "Report errors in ppfd files. A .ppfdproj file, or a folder with one, is checked\nas a whole project. Other files and folders are only parsed. Exits with 1 if\nthere are errors."
+        },
+        {
+          "name": "init",
+          "hidden": false,
+          "description": "Create a new project in a new folder named <name>, or the --output folder: a\n<name>.ppfdproj with a Publisher and a Solution, an example table in\nTables/Project.ppfd, and a .gitignore for build output. <name> is the solution's\nunique name. Refuses a folder that has a project, or other files without --force,\nand never overwrites a file."
+        },
+        {
+          "name": "install-location",
+          "hidden": false,
+          "description": "Print the folder ppfd is installed in."
+        },
+        {
+          "name": "lsp",
+          "hidden": false,
+          "description": "Run the ppfd language server over stdin and stdout. Editors start it to show\nerrors as you type and complete property names; you don't run it yourself."
+        },
+        {
+          "name": "sample",
+          "hidden": false,
+          "description": "Write the built-in round-trip sample solution as an unpacked solution folder,\nready for `pac solution pack`."
+        },
+        {
+          "name": "update",
+          "hidden": false,
+          "description": "Update ppfd to the latest version on nuget.org, the way it was installed: global\nor into a tool path. On Windows the update runs once this command has exited."
+        },
+        {
+          "name": "version",
+          "hidden": false,
+          "description": "Print ppfd's version. Same as --version."
+        }
+      ]
+    },
+    {
+      "name": "init",
+      "hidden": false,
+      "description": "Create a new project in a new folder named <name>, or the --output folder: a\n<name>.ppfdproj with a Publisher and a Solution, an example table in\nTables/Project.ppfd, and a .gitignore for build output. <name> is the solution's\nunique name. Refuses a folder that has a project, or other files without --force,\nand never overwrites a file.",
+      "options": [
+        {
+          "name": "--output",
+          "recursive": false,
+          "hidden": false,
+          "description": "(build, deploy) Folder for the build output. Required.\n(init) Folder to create the project in. A new folder named <name> by default.",
+          "aliases": [
+            "-o"
+          ],
+          "arguments": [
+            {
+              "name": "OUTPUT",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--prefix",
+          "recursive": false,
+          "hidden": false,
+          "description": "(init) The publisher's customization prefix: 2 to 8 lowercase letters or\ndigits, starting with a letter. Required.",
+          "arguments": [
+            {
+              "name": "PREFIX",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--option-value-prefix",
+          "recursive": false,
+          "hidden": false,
+          "description": "(init) The start of every choice value, from 10000 to 99999. 10000 by default.",
+          "arguments": [
+            {
+              "name": "OPTION_VALUE_PREFIX",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--publisher",
+          "recursive": false,
+          "hidden": false,
+          "description": "(init) The publisher's name. The first word of <name> in lower case by\ndefault (contoso for ContosoCore).\n--display-name (init) The solution's display name. <name> split into words by default."
+        },
+        {
+          "name": "--empty",
+          "recursive": false,
+          "hidden": false,
+          "description": "(init) Leave out the example table."
+        },
+        {
+          "name": "--force",
+          "recursive": false,
+          "hidden": false,
+          "description": "(init) Add the project to a folder that already has other files."
+        },
+        {
+          "name": "--managed",
+          "recursive": false,
+          "hidden": false,
+          "description": "(build, deploy) Build a managed solution, for upgrade imports, whatever the\nproject file says. Set managed: true on the Solution to make it the default."
+        },
+        {
+          "name": "--unmanaged",
+          "recursive": false,
+          "hidden": false,
+          "description": "(build, deploy) Build an unmanaged solution, whatever the project file says."
+        },
+        {
+          "name": "--no-pack",
+          "recursive": false,
+          "hidden": false,
+          "description": "(build) Write the unpacked solution only, without running pac."
+        },
+        {
+          "name": "--environment",
+          "recursive": false,
+          "hidden": false,
+          "description": "(deploy) The environment's URL or ID. The active pac profile's by default.",
+          "arguments": [
+            {
+              "name": "ENVIRONMENT",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--settings-file",
+          "recursive": false,
+          "hidden": false,
+          "description": "(deploy) A deployment settings file, as `pac solution import --settings-file`\nreads it, with the environment variable values for this environment.\nChecked against the project first: an unknown schema name or a value that\ndoesn't suit its type stops the deployment.",
+          "arguments": [
+            {
+              "name": "SETTINGS_FILE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--dry-run",
+          "recursive": false,
+          "hidden": false,
+          "description": "(deploy) Check the environment and say what would happen, without building\nor importing."
+        },
+        {
+          "name": "--clean",
+          "recursive": false,
+          "hidden": false,
+          "description": "(sample) Delete the output folder first if it already has files in it."
+        }
+      ],
+      "arguments": [
+        {
+          "name": "NAME",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        },
+        {
+          "name": "PROJECT",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        },
+        {
+          "name": "FILE_OR_FOLDER",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        },
+        {
+          "name": "OUTPUT_FOLDER",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ],
+      "commands": [
+        {
+          "name": "build",
+          "hidden": false,
+          "description": "Compile a project (a .ppfdproj file, or a folder with one), build its plugin\nprojects with `dotnet build`, write the unpacked solution to <output>/solution\nand pack it into <output>/<SolutionName>.zip with `pac solution pack`. Exits\nwith 1 if there are errors."
+        },
+        {
+          "name": "check",
+          "hidden": false,
+          "description": "Report errors in ppfd files. A .ppfdproj file, or a folder with one, is checked\nas a whole project. Other files and folders are only parsed. Exits with 1 if\nthere are errors."
+        },
+        {
+          "name": "deploy",
+          "hidden": false,
+          "description": "Build a project like `build` and import it with `pac solution import`. Checks the\nenvironment first and picks a plain import (not installed yet), an upgrade\n(managed, which deletes what the new version no longer has) or an update\n(unmanaged). Refuses a managed deployment whose version isn't higher than the\ninstalled one, and a switch between managed and unmanaged. Environment\nvariable values for the environment come from --settings-file."
+        },
+        {
+          "name": "install-location",
+          "hidden": false,
+          "description": "Print the folder ppfd is installed in."
+        },
+        {
+          "name": "lsp",
+          "hidden": false,
+          "description": "Run the ppfd language server over stdin and stdout. Editors start it to show\nerrors as you type and complete property names; you don't run it yourself."
+        },
+        {
+          "name": "sample",
+          "hidden": false,
+          "description": "Write the built-in round-trip sample solution as an unpacked solution folder,\nready for `pac solution pack`."
+        },
+        {
+          "name": "update",
+          "hidden": false,
+          "description": "Update ppfd to the latest version on nuget.org, the way it was installed: global\nor into a tool path. On Windows the update runs once this command has exited."
+        },
+        {
+          "name": "version",
+          "hidden": false,
+          "description": "Print ppfd's version. Same as --version."
+        }
+      ]
+    },
+    {
+      "name": "install-location",
+      "hidden": false,
+      "description": "Print the folder ppfd is installed in.",
+      "options": [
+        {
+          "name": "--output",
+          "recursive": false,
+          "hidden": false,
+          "description": "(build, deploy) Folder for the build output. Required.\n(init) Folder to create the project in. A new folder named <name> by default.",
+          "aliases": [
+            "-o"
+          ],
+          "arguments": [
+            {
+              "name": "OUTPUT",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--prefix",
+          "recursive": false,
+          "hidden": false,
+          "description": "(init) The publisher's customization prefix: 2 to 8 lowercase letters or\ndigits, starting with a letter. Required.",
+          "arguments": [
+            {
+              "name": "PREFIX",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--option-value-prefix",
+          "recursive": false,
+          "hidden": false,
+          "description": "(init) The start of every choice value, from 10000 to 99999. 10000 by default.",
+          "arguments": [
+            {
+              "name": "OPTION_VALUE_PREFIX",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--publisher",
+          "recursive": false,
+          "hidden": false,
+          "description": "(init) The publisher's name. The first word of <name> in lower case by\ndefault (contoso for ContosoCore).\n--display-name (init) The solution's display name. <name> split into words by default."
+        },
+        {
+          "name": "--empty",
+          "recursive": false,
+          "hidden": false,
+          "description": "(init) Leave out the example table."
+        },
+        {
+          "name": "--force",
+          "recursive": false,
+          "hidden": false,
+          "description": "(init) Add the project to a folder that already has other files."
+        },
+        {
+          "name": "--managed",
+          "recursive": false,
+          "hidden": false,
+          "description": "(build, deploy) Build a managed solution, for upgrade imports, whatever the\nproject file says. Set managed: true on the Solution to make it the default."
+        },
+        {
+          "name": "--unmanaged",
+          "recursive": false,
+          "hidden": false,
+          "description": "(build, deploy) Build an unmanaged solution, whatever the project file says."
+        },
+        {
+          "name": "--no-pack",
+          "recursive": false,
+          "hidden": false,
+          "description": "(build) Write the unpacked solution only, without running pac."
+        },
+        {
+          "name": "--environment",
+          "recursive": false,
+          "hidden": false,
+          "description": "(deploy) The environment's URL or ID. The active pac profile's by default.",
+          "arguments": [
+            {
+              "name": "ENVIRONMENT",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--settings-file",
+          "recursive": false,
+          "hidden": false,
+          "description": "(deploy) A deployment settings file, as `pac solution import --settings-file`\nreads it, with the environment variable values for this environment.\nChecked against the project first: an unknown schema name or a value that\ndoesn't suit its type stops the deployment.",
+          "arguments": [
+            {
+              "name": "SETTINGS_FILE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--dry-run",
+          "recursive": false,
+          "hidden": false,
+          "description": "(deploy) Check the environment and say what would happen, without building\nor importing."
+        },
+        {
+          "name": "--clean",
+          "recursive": false,
+          "hidden": false,
+          "description": "(sample) Delete the output folder first if it already has files in it."
+        }
+      ],
+      "arguments": [
+        {
+          "name": "NAME",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        },
+        {
+          "name": "PROJECT",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        },
+        {
+          "name": "FILE_OR_FOLDER",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        },
+        {
+          "name": "OUTPUT_FOLDER",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ],
+      "commands": [
+        {
+          "name": "build",
+          "hidden": false,
+          "description": "Compile a project (a .ppfdproj file, or a folder with one), build its plugin\nprojects with `dotnet build`, write the unpacked solution to <output>/solution\nand pack it into <output>/<SolutionName>.zip with `pac solution pack`. Exits\nwith 1 if there are errors."
+        },
+        {
+          "name": "check",
+          "hidden": false,
+          "description": "Report errors in ppfd files. A .ppfdproj file, or a folder with one, is checked\nas a whole project. Other files and folders are only parsed. Exits with 1 if\nthere are errors."
+        },
+        {
+          "name": "deploy",
+          "hidden": false,
+          "description": "Build a project like `build` and import it with `pac solution import`. Checks the\nenvironment first and picks a plain import (not installed yet), an upgrade\n(managed, which deletes what the new version no longer has) or an update\n(unmanaged). Refuses a managed deployment whose version isn't higher than the\ninstalled one, and a switch between managed and unmanaged. Environment\nvariable values for the environment come from --settings-file."
+        },
+        {
+          "name": "init",
+          "hidden": false,
+          "description": "Create a new project in a new folder named <name>, or the --output folder: a\n<name>.ppfdproj with a Publisher and a Solution, an example table in\nTables/Project.ppfd, and a .gitignore for build output. <name> is the solution's\nunique name. Refuses a folder that has a project, or other files without --force,\nand never overwrites a file."
+        },
+        {
+          "name": "lsp",
+          "hidden": false,
+          "description": "Run the ppfd language server over stdin and stdout. Editors start it to show\nerrors as you type and complete property names; you don't run it yourself."
+        },
+        {
+          "name": "sample",
+          "hidden": false,
+          "description": "Write the built-in round-trip sample solution as an unpacked solution folder,\nready for `pac solution pack`."
+        },
+        {
+          "name": "update",
+          "hidden": false,
+          "description": "Update ppfd to the latest version on nuget.org, the way it was installed: global\nor into a tool path. On Windows the update runs once this command has exited."
+        },
+        {
+          "name": "version",
+          "hidden": false,
+          "description": "Print ppfd's version. Same as --version."
+        }
+      ]
+    },
+    {
+      "name": "lsp",
+      "hidden": false,
+      "description": "Run the ppfd language server over stdin and stdout. Editors start it to show\nerrors as you type and complete property names; you don't run it yourself.",
+      "options": [
+        {
+          "name": "--output",
+          "recursive": false,
+          "hidden": false,
+          "description": "(build, deploy) Folder for the build output. Required.\n(init) Folder to create the project in. A new folder named <name> by default.",
+          "aliases": [
+            "-o"
+          ],
+          "arguments": [
+            {
+              "name": "OUTPUT",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--prefix",
+          "recursive": false,
+          "hidden": false,
+          "description": "(init) The publisher's customization prefix: 2 to 8 lowercase letters or\ndigits, starting with a letter. Required.",
+          "arguments": [
+            {
+              "name": "PREFIX",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--option-value-prefix",
+          "recursive": false,
+          "hidden": false,
+          "description": "(init) The start of every choice value, from 10000 to 99999. 10000 by default.",
+          "arguments": [
+            {
+              "name": "OPTION_VALUE_PREFIX",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--publisher",
+          "recursive": false,
+          "hidden": false,
+          "description": "(init) The publisher's name. The first word of <name> in lower case by\ndefault (contoso for ContosoCore).\n--display-name (init) The solution's display name. <name> split into words by default."
+        },
+        {
+          "name": "--empty",
+          "recursive": false,
+          "hidden": false,
+          "description": "(init) Leave out the example table."
+        },
+        {
+          "name": "--force",
+          "recursive": false,
+          "hidden": false,
+          "description": "(init) Add the project to a folder that already has other files."
+        },
+        {
+          "name": "--managed",
+          "recursive": false,
+          "hidden": false,
+          "description": "(build, deploy) Build a managed solution, for upgrade imports, whatever the\nproject file says. Set managed: true on the Solution to make it the default."
+        },
+        {
+          "name": "--unmanaged",
+          "recursive": false,
+          "hidden": false,
+          "description": "(build, deploy) Build an unmanaged solution, whatever the project file says."
+        },
+        {
+          "name": "--no-pack",
+          "recursive": false,
+          "hidden": false,
+          "description": "(build) Write the unpacked solution only, without running pac."
+        },
+        {
+          "name": "--environment",
+          "recursive": false,
+          "hidden": false,
+          "description": "(deploy) The environment's URL or ID. The active pac profile's by default.",
+          "arguments": [
+            {
+              "name": "ENVIRONMENT",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--settings-file",
+          "recursive": false,
+          "hidden": false,
+          "description": "(deploy) A deployment settings file, as `pac solution import --settings-file`\nreads it, with the environment variable values for this environment.\nChecked against the project first: an unknown schema name or a value that\ndoesn't suit its type stops the deployment.",
+          "arguments": [
+            {
+              "name": "SETTINGS_FILE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--dry-run",
+          "recursive": false,
+          "hidden": false,
+          "description": "(deploy) Check the environment and say what would happen, without building\nor importing."
+        },
+        {
+          "name": "--clean",
+          "recursive": false,
+          "hidden": false,
+          "description": "(sample) Delete the output folder first if it already has files in it."
+        }
+      ],
+      "arguments": [
+        {
+          "name": "NAME",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        },
+        {
+          "name": "PROJECT",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        },
+        {
+          "name": "FILE_OR_FOLDER",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        },
+        {
+          "name": "OUTPUT_FOLDER",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ],
+      "commands": [
+        {
+          "name": "build",
+          "hidden": false,
+          "description": "Compile a project (a .ppfdproj file, or a folder with one), build its plugin\nprojects with `dotnet build`, write the unpacked solution to <output>/solution\nand pack it into <output>/<SolutionName>.zip with `pac solution pack`. Exits\nwith 1 if there are errors."
+        },
+        {
+          "name": "check",
+          "hidden": false,
+          "description": "Report errors in ppfd files. A .ppfdproj file, or a folder with one, is checked\nas a whole project. Other files and folders are only parsed. Exits with 1 if\nthere are errors."
+        },
+        {
+          "name": "deploy",
+          "hidden": false,
+          "description": "Build a project like `build` and import it with `pac solution import`. Checks the\nenvironment first and picks a plain import (not installed yet), an upgrade\n(managed, which deletes what the new version no longer has) or an update\n(unmanaged). Refuses a managed deployment whose version isn't higher than the\ninstalled one, and a switch between managed and unmanaged. Environment\nvariable values for the environment come from --settings-file."
+        },
+        {
+          "name": "init",
+          "hidden": false,
+          "description": "Create a new project in a new folder named <name>, or the --output folder: a\n<name>.ppfdproj with a Publisher and a Solution, an example table in\nTables/Project.ppfd, and a .gitignore for build output. <name> is the solution's\nunique name. Refuses a folder that has a project, or other files without --force,\nand never overwrites a file."
+        },
+        {
+          "name": "install-location",
+          "hidden": false,
+          "description": "Print the folder ppfd is installed in."
+        },
+        {
+          "name": "sample",
+          "hidden": false,
+          "description": "Write the built-in round-trip sample solution as an unpacked solution folder,\nready for `pac solution pack`."
+        },
+        {
+          "name": "update",
+          "hidden": false,
+          "description": "Update ppfd to the latest version on nuget.org, the way it was installed: global\nor into a tool path. On Windows the update runs once this command has exited."
+        },
+        {
+          "name": "version",
+          "hidden": false,
+          "description": "Print ppfd's version. Same as --version."
+        }
+      ]
+    },
+    {
+      "name": "sample",
+      "hidden": false,
+      "description": "Write the built-in round-trip sample solution as an unpacked solution folder,\nready for `pac solution pack`.",
+      "options": [
+        {
+          "name": "--clean",
+          "recursive": false,
+          "hidden": false
+        }
+      ],
+      "arguments": [
+        {
+          "name": "OUTPUT_FOLDER",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "update",
+      "hidden": false,
+      "description": "Update ppfd to the latest version on nuget.org, the way it was installed: global\nor into a tool path. On Windows the update runs once this command has exited.",
+      "options": [
+        {
+          "name": "--output",
+          "recursive": false,
+          "hidden": false,
+          "description": "(build, deploy) Folder for the build output. Required.\n(init) Folder to create the project in. A new folder named <name> by default.",
+          "aliases": [
+            "-o"
+          ],
+          "arguments": [
+            {
+              "name": "OUTPUT",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--prefix",
+          "recursive": false,
+          "hidden": false,
+          "description": "(init) The publisher's customization prefix: 2 to 8 lowercase letters or\ndigits, starting with a letter. Required.",
+          "arguments": [
+            {
+              "name": "PREFIX",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--option-value-prefix",
+          "recursive": false,
+          "hidden": false,
+          "description": "(init) The start of every choice value, from 10000 to 99999. 10000 by default.",
+          "arguments": [
+            {
+              "name": "OPTION_VALUE_PREFIX",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--publisher",
+          "recursive": false,
+          "hidden": false,
+          "description": "(init) The publisher's name. The first word of <name> in lower case by\ndefault (contoso for ContosoCore).\n--display-name (init) The solution's display name. <name> split into words by default."
+        },
+        {
+          "name": "--empty",
+          "recursive": false,
+          "hidden": false,
+          "description": "(init) Leave out the example table."
+        },
+        {
+          "name": "--force",
+          "recursive": false,
+          "hidden": false,
+          "description": "(init) Add the project to a folder that already has other files."
+        },
+        {
+          "name": "--managed",
+          "recursive": false,
+          "hidden": false,
+          "description": "(build, deploy) Build a managed solution, for upgrade imports, whatever the\nproject file says. Set managed: true on the Solution to make it the default."
+        },
+        {
+          "name": "--unmanaged",
+          "recursive": false,
+          "hidden": false,
+          "description": "(build, deploy) Build an unmanaged solution, whatever the project file says."
+        },
+        {
+          "name": "--no-pack",
+          "recursive": false,
+          "hidden": false,
+          "description": "(build) Write the unpacked solution only, without running pac."
+        },
+        {
+          "name": "--environment",
+          "recursive": false,
+          "hidden": false,
+          "description": "(deploy) The environment's URL or ID. The active pac profile's by default.",
+          "arguments": [
+            {
+              "name": "ENVIRONMENT",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--settings-file",
+          "recursive": false,
+          "hidden": false,
+          "description": "(deploy) A deployment settings file, as `pac solution import --settings-file`\nreads it, with the environment variable values for this environment.\nChecked against the project first: an unknown schema name or a value that\ndoesn't suit its type stops the deployment.",
+          "arguments": [
+            {
+              "name": "SETTINGS_FILE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--dry-run",
+          "recursive": false,
+          "hidden": false,
+          "description": "(deploy) Check the environment and say what would happen, without building\nor importing."
+        },
+        {
+          "name": "--clean",
+          "recursive": false,
+          "hidden": false,
+          "description": "(sample) Delete the output folder first if it already has files in it."
+        }
+      ],
+      "arguments": [
+        {
+          "name": "NAME",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        },
+        {
+          "name": "PROJECT",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        },
+        {
+          "name": "FILE_OR_FOLDER",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        },
+        {
+          "name": "OUTPUT_FOLDER",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ],
+      "commands": [
+        {
+          "name": "build",
+          "hidden": false,
+          "description": "Compile a project (a .ppfdproj file, or a folder with one), build its plugin\nprojects with `dotnet build`, write the unpacked solution to <output>/solution\nand pack it into <output>/<SolutionName>.zip with `pac solution pack`. Exits\nwith 1 if there are errors."
+        },
+        {
+          "name": "check",
+          "hidden": false,
+          "description": "Report errors in ppfd files. A .ppfdproj file, or a folder with one, is checked\nas a whole project. Other files and folders are only parsed. Exits with 1 if\nthere are errors."
+        },
+        {
+          "name": "deploy",
+          "hidden": false,
+          "description": "Build a project like `build` and import it with `pac solution import`. Checks the\nenvironment first and picks a plain import (not installed yet), an upgrade\n(managed, which deletes what the new version no longer has) or an update\n(unmanaged). Refuses a managed deployment whose version isn't higher than the\ninstalled one, and a switch between managed and unmanaged. Environment\nvariable values for the environment come from --settings-file."
+        },
+        {
+          "name": "init",
+          "hidden": false,
+          "description": "Create a new project in a new folder named <name>, or the --output folder: a\n<name>.ppfdproj with a Publisher and a Solution, an example table in\nTables/Project.ppfd, and a .gitignore for build output. <name> is the solution's\nunique name. Refuses a folder that has a project, or other files without --force,\nand never overwrites a file."
+        },
+        {
+          "name": "install-location",
+          "hidden": false,
+          "description": "Print the folder ppfd is installed in."
+        },
+        {
+          "name": "lsp",
+          "hidden": false,
+          "description": "Run the ppfd language server over stdin and stdout. Editors start it to show\nerrors as you type and complete property names; you don't run it yourself."
+        },
+        {
+          "name": "sample",
+          "hidden": false,
+          "description": "Write the built-in round-trip sample solution as an unpacked solution folder,\nready for `pac solution pack`."
+        },
+        {
+          "name": "version",
+          "hidden": false,
+          "description": "Print ppfd's version. Same as --version."
+        }
+      ]
+    },
+    {
+      "name": "version",
+      "hidden": false,
+      "description": "Print ppfd's version. Same as --version."
+    }
+  ],
+  "options": [
+    {
+      "name": "--output",
+      "recursive": false,
+      "hidden": false,
+      "description": "(build, deploy) Folder for the build output. Required.\n(init) Folder to create the project in. A new folder named <name> by default.",
+      "aliases": [
+        "-o"
+      ],
+      "arguments": [
+        {
+          "name": "OUTPUT",
+          "required": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--prefix",
+      "recursive": false,
+      "hidden": false,
+      "description": "(init) The publisher's customization prefix: 2 to 8 lowercase letters or\ndigits, starting with a letter. Required.",
+      "arguments": [
+        {
+          "name": "PREFIX",
+          "required": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--option-value-prefix",
+      "recursive": false,
+      "hidden": false,
+      "description": "(init) The start of every choice value, from 10000 to 99999. 10000 by default.",
+      "arguments": [
+        {
+          "name": "OPTION_VALUE_PREFIX",
+          "required": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--publisher",
+      "recursive": false,
+      "hidden": false,
+      "description": "(init) The publisher's name. The first word of <name> in lower case by\ndefault (contoso for ContosoCore).\n--display-name (init) The solution's display name. <name> split into words by default."
+    },
+    {
+      "name": "--empty",
+      "recursive": false,
+      "hidden": false,
+      "description": "(init) Leave out the example table."
+    },
+    {
+      "name": "--force",
+      "recursive": false,
+      "hidden": false,
+      "description": "(init) Add the project to a folder that already has other files."
+    },
+    {
+      "name": "--managed",
+      "recursive": false,
+      "hidden": false,
+      "description": "(build, deploy) Build a managed solution, for upgrade imports, whatever the\nproject file says. Set managed: true on the Solution to make it the default."
+    },
+    {
+      "name": "--unmanaged",
+      "recursive": false,
+      "hidden": false,
+      "description": "(build, deploy) Build an unmanaged solution, whatever the project file says."
+    },
+    {
+      "name": "--no-pack",
+      "recursive": false,
+      "hidden": false,
+      "description": "(build) Write the unpacked solution only, without running pac."
+    },
+    {
+      "name": "--environment",
+      "recursive": false,
+      "hidden": false,
+      "description": "(deploy) The environment's URL or ID. The active pac profile's by default.",
+      "arguments": [
+        {
+          "name": "ENVIRONMENT",
+          "required": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--settings-file",
+      "recursive": false,
+      "hidden": false,
+      "description": "(deploy) A deployment settings file, as `pac solution import --settings-file`\nreads it, with the environment variable values for this environment.\nChecked against the project first: an unknown schema name or a value that\ndoesn't suit its type stops the deployment.",
+      "arguments": [
+        {
+          "name": "SETTINGS_FILE",
+          "required": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--dry-run",
+      "recursive": false,
+      "hidden": false,
+      "description": "(deploy) Check the environment and say what would happen, without building\nor importing."
+    },
+    {
+      "name": "--clean",
+      "recursive": false,
+      "hidden": false,
+      "description": "(sample) Delete the output folder first if it already has files in it."
+    }
+  ]
+}

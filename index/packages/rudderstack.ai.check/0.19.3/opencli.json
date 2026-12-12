@@ -1,0 +1,911 @@
+{
+  "opencli": "0.1-draft",
+  "info": {
+    "title": "rudderstack-ai-check",
+    "version": "0.19.3",
+    "description": "Validate AI event captures and print redacted migration diffs."
+  },
+  "x-inspectra": {
+    "artifactSource": "crawled-from-help",
+    "generator": "InSpectra.Gen",
+    "helpDocumentCount": 3
+  },
+  "commands": [
+    {
+      "name": "check",
+      "hidden": false,
+      "options": [
+        {
+          "name": "--spec",
+          "recursive": false,
+          "hidden": false,
+          "description": "AI events spec schema (default: the one this SDK emits)",
+          "arguments": [
+            {
+              "name": "FILE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--client-schema",
+          "recursive": false,
+          "hidden": false,
+          "description": "browser AI events schema (default: the one shipped with this SDK)",
+          "arguments": [
+            {
+              "name": "FILE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--capture-content",
+          "recursive": false,
+          "hidden": false,
+          "description": "the plan sets capture_content: true"
+        },
+        {
+          "name": "--capture-policy",
+          "recursive": false,
+          "hidden": false,
+          "description": "the plan's capture_content object, snake_case keys\n({\"default\": false, \"call_reason\": true}); over --capture-content",
+          "arguments": [
+            {
+              "name": "JSON",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--expect-legacy",
+          "recursive": false,
+          "hidden": false,
+          "description": "legacy event that must still be sent",
+          "arguments": [
+            {
+              "name": "EVENT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--absent",
+          "recursive": false,
+          "hidden": false,
+          "description": "legacy event that must not appear (its switch is off)",
+          "arguments": [
+            {
+              "name": "EVENT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--no-ai-events",
+          "recursive": false,
+          "hidden": false,
+          "description": "captured with the AI events switch off: no AI event may appear"
+        },
+        {
+          "name": "--feature",
+          "recursive": false,
+          "hidden": false,
+          "description": "allowed feature values",
+          "arguments": [
+            {
+              "name": "VALUE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--surface",
+          "recursive": false,
+          "hidden": false,
+          "description": "allowed surface values",
+          "arguments": [
+            {
+              "name": "VALUE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--user-id",
+          "recursive": false,
+          "hidden": false,
+          "description": "userId expected on user-triggered server prompts and answers, and on server\nfeedback that carries one",
+          "arguments": [
+            {
+              "name": "ID",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--mcp-user-id",
+          "recursive": false,
+          "hidden": false,
+          "description": "userId every MCP event carries: the authenticated subject",
+          "arguments": [
+            {
+              "name": "ID",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--mcp-anonymous",
+          "recursive": false,
+          "hidden": false,
+          "description": "the MCP server runs without auth: MCP events carry no userId and\nanonymousId ai_system (not with --mcp-user-id)"
+        },
+        {
+          "name": "--expect-session",
+          "recursive": false,
+          "hidden": false,
+          "description": "user-triggered server prompts and answers carry context.sessionId"
+        },
+        {
+          "name": "--expect-joins",
+          "recursive": false,
+          "hidden": false,
+          "description": "the browser was driven with the server's IDs: every client/server gap fails"
+        },
+        {
+          "name": "--client-surface",
+          "recursive": false,
+          "hidden": false,
+          "description": "a surface (of one feature, or all) with a browser client: only its turns\nneed client copies",
+          "arguments": [
+            {
+              "name": "FEATURESURFACE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--client-opt-out",
+          "recursive": false,
+          "hidden": false,
+          "description": "client_prompt, client_response, client_feedback or server_feedback:\na copy the plan opts out of (fails if sent)",
+          "arguments": [
+            {
+              "name": "COPY",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--feedback-endpoint",
+          "recursive": false,
+          "hidden": false,
+          "description": "action_type with a planned endpoint: its browser copy needs a server one on\nthe turns of that feature and surface (all, when left out)",
+          "arguments": [
+            {
+              "name": "FEATURESURFACETYPE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--failed-interaction",
+          "recursive": false,
+          "hidden": false,
+          "description": "interaction the app failed and caught: its answer must report the failure",
+          "arguments": [
+            {
+              "name": "ID",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--mcp-server",
+          "recursive": false,
+          "hidden": false,
+          "description": "allowed MCP server_name values",
+          "arguments": [
+            {
+              "name": "NAME",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--mcp-intent",
+          "recursive": false,
+          "hidden": false,
+          "description": "allowed opt-in request_context intents (off by default; other is implied); without a server name\nallowed on every server",
+          "arguments": [
+            {
+              "name": "SERVERINTENT",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        }
+      ],
+      "arguments": [
+        {
+          "name": "EVENTSJSONL",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        },
+        {
+          "name": "AFTERJSONL",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ],
+      "commands": [
+        {
+          "name": "what-changes",
+          "hidden": false
+        }
+      ]
+    },
+    {
+      "name": "what-changes",
+      "hidden": false,
+      "options": [
+        {
+          "name": "--spec",
+          "recursive": false,
+          "hidden": false,
+          "description": "AI events spec schema (default: the one this SDK emits)",
+          "arguments": [
+            {
+              "name": "FILE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--client-schema",
+          "recursive": false,
+          "hidden": false,
+          "description": "browser AI events schema (default: the one shipped with this SDK)",
+          "arguments": [
+            {
+              "name": "FILE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--capture-content",
+          "recursive": false,
+          "hidden": false,
+          "description": "the plan sets capture_content: true"
+        },
+        {
+          "name": "--capture-policy",
+          "recursive": false,
+          "hidden": false,
+          "description": "the plan's capture_content object, snake_case keys\n({\"default\": false, \"call_reason\": true}); over --capture-content",
+          "arguments": [
+            {
+              "name": "JSON",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--expect-legacy",
+          "recursive": false,
+          "hidden": false,
+          "description": "legacy event that must still be sent",
+          "arguments": [
+            {
+              "name": "EVENT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--absent",
+          "recursive": false,
+          "hidden": false,
+          "description": "legacy event that must not appear (its switch is off)",
+          "arguments": [
+            {
+              "name": "EVENT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--no-ai-events",
+          "recursive": false,
+          "hidden": false,
+          "description": "captured with the AI events switch off: no AI event may appear"
+        },
+        {
+          "name": "--feature",
+          "recursive": false,
+          "hidden": false,
+          "description": "allowed feature values",
+          "arguments": [
+            {
+              "name": "VALUE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--surface",
+          "recursive": false,
+          "hidden": false,
+          "description": "allowed surface values",
+          "arguments": [
+            {
+              "name": "VALUE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--user-id",
+          "recursive": false,
+          "hidden": false,
+          "description": "userId expected on user-triggered server prompts and answers, and on server\nfeedback that carries one",
+          "arguments": [
+            {
+              "name": "ID",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--mcp-user-id",
+          "recursive": false,
+          "hidden": false,
+          "description": "userId every MCP event carries: the authenticated subject",
+          "arguments": [
+            {
+              "name": "ID",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--mcp-anonymous",
+          "recursive": false,
+          "hidden": false,
+          "description": "the MCP server runs without auth: MCP events carry no userId and\nanonymousId ai_system (not with --mcp-user-id)"
+        },
+        {
+          "name": "--expect-session",
+          "recursive": false,
+          "hidden": false,
+          "description": "user-triggered server prompts and answers carry context.sessionId"
+        },
+        {
+          "name": "--expect-joins",
+          "recursive": false,
+          "hidden": false,
+          "description": "the browser was driven with the server's IDs: every client/server gap fails"
+        },
+        {
+          "name": "--client-surface",
+          "recursive": false,
+          "hidden": false,
+          "description": "a surface (of one feature, or all) with a browser client: only its turns\nneed client copies",
+          "arguments": [
+            {
+              "name": "FEATURESURFACE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--client-opt-out",
+          "recursive": false,
+          "hidden": false,
+          "description": "client_prompt, client_response, client_feedback or server_feedback:\na copy the plan opts out of (fails if sent)",
+          "arguments": [
+            {
+              "name": "COPY",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--feedback-endpoint",
+          "recursive": false,
+          "hidden": false,
+          "description": "action_type with a planned endpoint: its browser copy needs a server one on\nthe turns of that feature and surface (all, when left out)",
+          "arguments": [
+            {
+              "name": "FEATURESURFACETYPE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--failed-interaction",
+          "recursive": false,
+          "hidden": false,
+          "description": "interaction the app failed and caught: its answer must report the failure",
+          "arguments": [
+            {
+              "name": "ID",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--mcp-server",
+          "recursive": false,
+          "hidden": false,
+          "description": "allowed MCP server_name values",
+          "arguments": [
+            {
+              "name": "NAME",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--mcp-intent",
+          "recursive": false,
+          "hidden": false,
+          "description": "allowed opt-in request_context intents (off by default; other is implied); without a server name\nallowed on every server",
+          "arguments": [
+            {
+              "name": "SERVERINTENT",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        }
+      ],
+      "arguments": [
+        {
+          "name": "EVENTSJSONL",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        },
+        {
+          "name": "AFTERJSONL",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ],
+      "commands": [
+        {
+          "name": "check",
+          "hidden": false
+        }
+      ]
+    }
+  ],
+  "options": [
+    {
+      "name": "--spec",
+      "recursive": false,
+      "hidden": false,
+      "description": "AI events spec schema (default: the one this SDK emits)",
+      "arguments": [
+        {
+          "name": "FILE",
+          "required": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--client-schema",
+      "recursive": false,
+      "hidden": false,
+      "description": "browser AI events schema (default: the one shipped with this SDK)",
+      "arguments": [
+        {
+          "name": "FILE",
+          "required": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--capture-content",
+      "recursive": false,
+      "hidden": false,
+      "description": "the plan sets capture_content: true"
+    },
+    {
+      "name": "--capture-policy",
+      "recursive": false,
+      "hidden": false,
+      "description": "the plan's capture_content object, snake_case keys\n({\"default\": false, \"call_reason\": true}); over --capture-content",
+      "arguments": [
+        {
+          "name": "JSON",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--expect-legacy",
+      "recursive": false,
+      "hidden": false,
+      "description": "legacy event that must still be sent",
+      "arguments": [
+        {
+          "name": "EVENT",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--absent",
+      "recursive": false,
+      "hidden": false,
+      "description": "legacy event that must not appear (its switch is off)",
+      "arguments": [
+        {
+          "name": "EVENT",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--no-ai-events",
+      "recursive": false,
+      "hidden": false,
+      "description": "captured with the AI events switch off: no AI event may appear"
+    },
+    {
+      "name": "--feature",
+      "recursive": false,
+      "hidden": false,
+      "description": "allowed feature values",
+      "arguments": [
+        {
+          "name": "VALUE",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--surface",
+      "recursive": false,
+      "hidden": false,
+      "description": "allowed surface values",
+      "arguments": [
+        {
+          "name": "VALUE",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--user-id",
+      "recursive": false,
+      "hidden": false,
+      "description": "userId expected on user-triggered server prompts and answers, and on server\nfeedback that carries one",
+      "arguments": [
+        {
+          "name": "ID",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--mcp-user-id",
+      "recursive": false,
+      "hidden": false,
+      "description": "userId every MCP event carries: the authenticated subject",
+      "arguments": [
+        {
+          "name": "ID",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--mcp-anonymous",
+      "recursive": false,
+      "hidden": false,
+      "description": "the MCP server runs without auth: MCP events carry no userId and\nanonymousId ai_system (not with --mcp-user-id)"
+    },
+    {
+      "name": "--expect-session",
+      "recursive": false,
+      "hidden": false,
+      "description": "user-triggered server prompts and answers carry context.sessionId"
+    },
+    {
+      "name": "--expect-joins",
+      "recursive": false,
+      "hidden": false,
+      "description": "the browser was driven with the server's IDs: every client/server gap fails"
+    },
+    {
+      "name": "--client-surface",
+      "recursive": false,
+      "hidden": false,
+      "description": "a surface (of one feature, or all) with a browser client: only its turns\nneed client copies",
+      "arguments": [
+        {
+          "name": "FEATURESURFACE",
+          "required": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--client-opt-out",
+      "recursive": false,
+      "hidden": false,
+      "description": "client_prompt, client_response, client_feedback or server_feedback:\na copy the plan opts out of (fails if sent)",
+      "arguments": [
+        {
+          "name": "COPY",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--feedback-endpoint",
+      "recursive": false,
+      "hidden": false,
+      "description": "action_type with a planned endpoint: its browser copy needs a server one on\nthe turns of that feature and surface (all, when left out)",
+      "arguments": [
+        {
+          "name": "FEATURESURFACETYPE",
+          "required": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--failed-interaction",
+      "recursive": false,
+      "hidden": false,
+      "description": "interaction the app failed and caught: its answer must report the failure",
+      "arguments": [
+        {
+          "name": "ID",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--mcp-server",
+      "recursive": false,
+      "hidden": false,
+      "description": "allowed MCP server_name values",
+      "arguments": [
+        {
+          "name": "NAME",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--mcp-intent",
+      "recursive": false,
+      "hidden": false,
+      "description": "allowed opt-in request_context intents (off by default; other is implied); without a server name\nallowed on every server",
+      "arguments": [
+        {
+          "name": "SERVERINTENT",
+          "required": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      ]
+    }
+  ],
+  "arguments": [
+    {
+      "name": "EVENTSJSONL",
+      "required": true,
+      "hidden": false,
+      "arity": {
+        "minimum": 1,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "AFTERJSONL",
+      "required": true,
+      "hidden": false,
+      "arity": {
+        "minimum": 1,
+        "maximum": 1
+      }
+    }
+  ]
+}
