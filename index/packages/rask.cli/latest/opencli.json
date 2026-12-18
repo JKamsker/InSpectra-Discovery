@@ -2,16 +2,109 @@
   "opencli": "0.1-draft",
   "info": {
     "title": "Rask.Cli — the `rask` command-line tool",
-    "version": "0.24.1-alpha.0.1899",
+    "version": "0.24.1-alpha.0.3024",
     "description": "The `rask` .NET tool: a productivity front-door for the Rask framework. Scaffold a new project (`rask new`), run it with hot reload (`rask dev`), manage EF Core migrations and back the database up (`rask db`), and deploy to a single host over SSH with auto-HTTPS (`rask deploy`) — a thin wrapper over the .NET SDK. Run it with no arguments for an interactive new-project wizard. Install with `dotnet tool install -g Rask.Cli`."
   },
   "x-inspectra": {
     "artifactSource": "crawled-from-help",
     "generator": "InSpectra.Gen",
-    "helpDocumentCount": 9,
+    "helpDocumentCount": 10,
     "cliParsedTitle": "rask — the Rask framework command-line tool"
   },
   "commands": [
+    {
+      "name": "ci",
+      "hidden": false,
+      "description": "CI housekeeping on the app's box: sweep what runs left, guard the disk, hold the coverage floor.",
+      "options": [
+        {
+          "name": "--host",
+          "recursive": false,
+          "hidden": false,
+          "description": "The box (default: the one in .rask/deploy.json).",
+          "arguments": [
+            {
+              "name": "USERHOST",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--cache-age",
+          "recursive": false,
+          "hidden": false,
+          "description": "Build cache older than this goes (sweep: default 168h; guard --sweep: 72h).",
+          "arguments": [
+            {
+              "name": "HOURS",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--keep-days",
+          "recursive": false,
+          "hidden": false,
+          "description": "GitHub artifacts and caches older than this go (sweep; default 7).",
+          "arguments": [
+            {
+              "name": "DAYS",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--sweep",
+          "recursive": false,
+          "hidden": false,
+          "description": "With 'disk guard': also sweep the box over ssh when it is over 70%."
+        }
+      ],
+      "arguments": [
+        {
+          "name": "SWEEP",
+          "required": false,
+          "hidden": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          },
+          "description": "Remove stale rehearsal copies, dangling images and old build cache on the box, and GitHub artifacts and caches past --keep-days."
+        },
+        {
+          "name": "DISK",
+          "required": false,
+          "hidden": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          },
+          "description": "The box's disk: 'check' daily, 'guard' at the start of a job."
+        },
+        {
+          "name": "COVERAGE",
+          "required": false,
+          "hidden": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          },
+          "description": "The tests' coverage: 'check' a run against the baseline, 'raise' the baseline."
+        }
+      ]
+    },
     {
       "name": "completion",
       "hidden": false,
@@ -148,10 +241,32 @@
           ]
         },
         {
+          "name": "--pending",
+          "recursive": false,
+          "hidden": false,
+          "description": "Only print the migrations production has not applied (rehearse)."
+        },
+        {
+          "name": "--run",
+          "recursive": false,
+          "hidden": false,
+          "description": "Name the rehearsal's copy (rehearse; default: GITHUB_RUN_ID and GITHUB_RUN_ATTEMPT).",
+          "arguments": [
+            {
+              "name": "RUN_ATTEMPT",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
           "name": "--at",
           "recursive": false,
           "hidden": false,
-          "description": "Restore to this moment (UTC unless it says otherwise) through the log backups (restore --remote on SQL Server).",
+          "description": "Restore to this moment (UTC unless it says otherwise) through the log backups or the archived WAL (restore --remote on SQL Server, PostgreSQL).",
           "arguments": [
             {
               "name": "TIME",
@@ -164,10 +279,16 @@
           ]
         },
         {
+          "name": "--setup",
+          "recursive": false,
+          "hidden": false,
+          "description": "Set the box up to back a PostgreSQL app up: the server's WAL archiving, the cron file, the destination (backup --remote)."
+        },
+        {
           "name": "--yes",
           "recursive": false,
           "hidden": false,
-          "description": "Skip the confirmation prompt (drop, restore).",
+          "description": "Skip the confirmation prompt (drop, restore), or allow the server's restart (backup --remote --setup).",
           "aliases": [
             "-y"
           ]
@@ -254,7 +375,7 @@
             "minimum": 0,
             "maximum": 1
           },
-          "description": "List a deployed app's backups at its destination (SQL Server; --remote)."
+          "description": "List a deployed app's backups at its destination (SQL Server, PostgreSQL; --remote)."
         },
         {
           "name": "VERIFY_BACKUP",
@@ -264,7 +385,17 @@
             "minimum": 0,
             "maximum": 1
           },
-          "description": "Restore a deployed app's newest backup into a throwaway database and check it (SQL Server; --remote)."
+          "description": "Restore a deployed app's newest backup into a throwaway database and check it (SQL Server, PostgreSQL; --remote)."
+        },
+        {
+          "name": "REHEARSE",
+          "required": false,
+          "hidden": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          },
+          "description": "Rehearse the release's migrations on a fresh copy of production on its box, before it deploys (SQL Server)."
         }
       ]
     },
@@ -838,6 +969,22 @@
       "description": "Check the environment and this project before a command needs them.",
       "options": [
         {
+          "name": "--render",
+          "recursive": false,
+          "hidden": false,
+          "description": "Also list what in this app keeps its pages from running in that render mode (builds the project once). [server|wasm|auto]",
+          "arguments": [
+            {
+              "name": "MODE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
           "name": "--json",
           "recursive": false,
           "hidden": false,
@@ -955,6 +1102,22 @@
               "required": true,
               "arity": {
                 "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--time-zone",
+          "recursive": false,
+          "hidden": false,
+          "description": "The app's wall-clock zone, an IANA id such as Europe/London (default: America/New_York, for its first language, en).",
+          "arguments": [
+            {
+              "name": "IANA",
+              "required": false,
+              "arity": {
+                "minimum": 0,
                 "maximum": 1
               }
             }

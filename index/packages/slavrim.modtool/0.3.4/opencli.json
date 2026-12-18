@@ -1,0 +1,1128 @@
+{
+  "opencli": "0.1-draft",
+  "info": {
+    "title": "rim-mod-tool",
+    "version": "0.3.4",
+    "description": "Command-line tooling for building, deploying, packaging, and publishing multi-version RimWorld mods."
+  },
+  "x-inspectra": {
+    "artifactSource": "startup-hook",
+    "generator": "InSpectra.Gen",
+    "hookCapture": {
+      "cliFramework": "System.CommandLine",
+      "frameworkVersion": "2.0.15.0",
+      "systemCommandLineVersion": "2.0.15.0",
+      "patchTarget": "Parse-postfix ()"
+    },
+    "cliFramework": "System.CommandLine",
+    "cliParsedDescription": "Build, deploy, package, and publish multi-version RimWorld mods made with SlavRim.ModSdk."
+  },
+  "options": [
+    {
+      "name": "--help",
+      "recursive": true,
+      "hidden": false,
+      "description": "Show help and usage information",
+      "aliases": [
+        "-h",
+        "/h",
+        "-?",
+        "/?"
+      ]
+    },
+    {
+      "name": "--version",
+      "recursive": false,
+      "hidden": false,
+      "description": "Show version information"
+    },
+    {
+      "name": "--root",
+      "recursive": true,
+      "hidden": false,
+      "description": "The mod folder (the one containing versions.json). Defaults to the nearest parent of the current directory that has one.",
+      "arguments": [
+        {
+          "name": "MOD_FOLDER",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          },
+          "type": "DirectoryInfo"
+        }
+      ]
+    }
+  ],
+  "commands": [
+    {
+      "name": "sync",
+      "description": "Regenerate the files derived from versions.json and the project: Generated/*.g.props, LoadFolders.xml, About.xml supportedVersions and packageId, solution configurations, and the README version table.",
+      "options": [
+        {
+          "name": "--check",
+          "recursive": false,
+          "hidden": false,
+          "description": "Only check that generated files are up to date; exit with 1 if any are stale. [default: False]",
+          "arguments": [
+            {
+              "name": "CHECK",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "add-version",
+      "description": "Add a game version to versions.json and regenerate the derived files.",
+      "options": [
+        {
+          "name": "--version",
+          "recursive": false,
+          "hidden": false,
+          "description": "The game version to add, for example 1.8.",
+          "arguments": [
+            {
+              "name": "VERSION",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--ref-package",
+          "recursive": false,
+          "hidden": false,
+          "description": "The Krafs.Rimworld.Ref package version for this game version, for example 1.8.5033.",
+          "arguments": [
+            {
+              "name": "VERSION",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--target-framework",
+          "recursive": false,
+          "hidden": false,
+          "description": "Target framework. Defaults to the newest existing version's.",
+          "arguments": [
+            {
+              "name": "TFM",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--executable",
+          "recursive": false,
+          "hidden": false,
+          "description": "Windows game executable. Defaults to the newest existing version's.",
+          "arguments": [
+            {
+              "name": "FILE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--managed-subdir",
+          "recursive": false,
+          "hidden": false,
+          "description": "Folder with the game's managed assemblies, relative to the install. Defaults to the newest existing version's.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--local-refs-supported",
+          "recursive": false,
+          "hidden": false,
+          "description": "Allow compiling this version against a local game install. [default: False]",
+          "arguments": [
+            {
+              "name": "LOCAL_REFS_SUPPORTED",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--experimental",
+          "recursive": false,
+          "hidden": false,
+          "description": "Mark the version experimental: verify --allow-experimental tolerates its failures. [default: False]",
+          "arguments": [
+            {
+              "name": "EXPERIMENTAL",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--make-default",
+          "recursive": false,
+          "hidden": false,
+          "description": "Make it the default version. [default: False]",
+          "arguments": [
+            {
+              "name": "MAKE_DEFAULT",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "update",
+      "description": "Pin the latest listed SlavRim.ModSdk in global.json and SlavRim.ModTool in the local tool manifest, creating either file when missing.",
+      "options": [
+        {
+          "name": "--check",
+          "recursive": false,
+          "hidden": false,
+          "description": "Only check the pins; exit with 1 if a newer version is published. [default: False]",
+          "arguments": [
+            {
+              "name": "CHECK",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--no-restore",
+          "recursive": false,
+          "hidden": false,
+          "description": "Do not run dotnet tool restore after updating the tool manifest. [default: False]",
+          "arguments": [
+            {
+              "name": "NO_RESTORE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--package-version",
+          "recursive": false,
+          "hidden": false,
+          "description": "Pin exactly this version of both SlavRim.ModSdk and SlavRim.ModTool instead of the latest on NuGet, without querying NuGet. It may be unpublished (for a local feed) or older than the current pins. With --check, fail unless both pins equal it.",
+          "arguments": [
+            {
+              "name": "VERSION",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--global",
+          "recursive": false,
+          "hidden": false,
+          "description": "Also update the globally installed SlavRim.ModTool (dotnet tool update -g) to the same version, installing it when missing. With --check, also fail when the global tool is out of date. [default: False]",
+          "aliases": [
+            "-g"
+          ],
+          "arguments": [
+            {
+              "name": "GLOBAL",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--dotnet",
+          "recursive": false,
+          "hidden": false,
+          "description": "The dotnet executable to run MSBuild with. Defaults to DOTNET_ROOT, the user install, then PATH.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "FileInfo"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "setup",
+      "description": "Switch the project to the mod SDK, pin this tool's version of the SDK and tool where unpinned, and detect RimWorld installs to write LocalPaths.props and launch profiles (both git-ignored).",
+      "options": [
+        {
+          "name": "--force",
+          "recursive": false,
+          "hidden": false,
+          "description": "Replace an existing LocalPaths.props. [default: False]",
+          "arguments": [
+            {
+              "name": "FORCE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--game-dir",
+          "recursive": false,
+          "hidden": false,
+          "description": "A RimWorld install to use in addition to the detected Steam installs. Repeatable; the version is read from its Version.txt.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 100000
+              },
+              "type": "String[]"
+            }
+          ]
+        },
+        {
+          "name": "--no-restore",
+          "recursive": false,
+          "hidden": false,
+          "description": "Do not run dotnet tool restore after creating the tool pin. [default: False]",
+          "arguments": [
+            {
+              "name": "NO_RESTORE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--dotnet",
+          "recursive": false,
+          "hidden": false,
+          "description": "The dotnet executable to run MSBuild with. Defaults to DOTNET_ROOT, the user install, then PATH.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "FileInfo"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "build",
+      "description": "Build game versions into build/<ModName>/ and deploy them to the game. Output of versions that are not built stays in place.",
+      "options": [
+        {
+          "name": "--version",
+          "recursive": false,
+          "hidden": false,
+          "description": "Game versions to build (repeatable or comma-separated). Defaults to every version in versions.json.",
+          "arguments": [
+            {
+              "name": "VERSION",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 100000
+              },
+              "type": "String[]"
+            }
+          ]
+        },
+        {
+          "name": "--configuration",
+          "recursive": false,
+          "hidden": false,
+          "description": "Debug (for example 1.7_DEBUG) or Release (1.7). [default: Debug]",
+          "aliases": [
+            "-c"
+          ],
+          "arguments": [
+            {
+              "name": "CONFIGURATION",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "BuildConfiguration",
+              "allowedValues": [
+                "Debug",
+                "Release"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "--no-deploy",
+          "recursive": false,
+          "hidden": false,
+          "description": "Do not copy the packaged mod into the game's Mods folder. Deploying is skipped anyway when no GameDir is configured. [default: False]",
+          "arguments": [
+            {
+              "name": "NO_DEPLOY",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--refs",
+          "recursive": false,
+          "hidden": false,
+          "description": "What to compile against: Auto uses the local game's assemblies when GameDir is the matching install and versions.json allows it, otherwise the Krafs.Rimworld.Ref NuGet package; Local or NuGet forces one. [default: Auto]",
+          "arguments": [
+            {
+              "name": "REFS",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "ReferenceSource",
+              "allowedValues": [
+                "Auto",
+                "Local",
+                "NuGet"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "--dotnet",
+          "recursive": false,
+          "hidden": false,
+          "description": "The dotnet executable to run MSBuild with. Defaults to DOTNET_ROOT, the user install, then PATH.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "FileInfo"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "dev",
+      "description": "Build one game version, deploy it, start the game, and stream its log.",
+      "options": [
+        {
+          "name": "--version",
+          "recursive": false,
+          "hidden": false,
+          "description": "The game version to build and run. Defaults to defaultVersion in versions.json.",
+          "arguments": [
+            {
+              "name": "VERSION",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--configuration",
+          "recursive": false,
+          "hidden": false,
+          "description": "Debug (for example 1.7_DEBUG) or Release (1.7). [default: Debug]",
+          "aliases": [
+            "-c"
+          ],
+          "arguments": [
+            {
+              "name": "CONFIGURATION",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "BuildConfiguration",
+              "allowedValues": [
+                "Debug",
+                "Release"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "--no-deploy",
+          "recursive": false,
+          "hidden": false,
+          "description": "Do not copy the build into the game's Mods folder. [default: False]",
+          "arguments": [
+            {
+              "name": "NO_DEPLOY",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--no-launch",
+          "recursive": false,
+          "hidden": false,
+          "description": "Build and deploy, but do not start the game. [default: False]",
+          "arguments": [
+            {
+              "name": "NO_LAUNCH",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--no-tail",
+          "recursive": false,
+          "hidden": false,
+          "description": "Do not stream Player.log after starting the game. [default: False]",
+          "arguments": [
+            {
+              "name": "NO_TAIL",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--refs",
+          "recursive": false,
+          "hidden": false,
+          "description": "What to compile against: Auto uses the local game's assemblies when GameDir is the matching install and versions.json allows it, otherwise the Krafs.Rimworld.Ref NuGet package; Local or NuGet forces one. [default: Auto]",
+          "arguments": [
+            {
+              "name": "REFS",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "ReferenceSource",
+              "allowedValues": [
+                "Auto",
+                "Local",
+                "NuGet"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "--no-quicktest",
+          "recursive": false,
+          "hidden": false,
+          "description": "Start the game normally instead of with -quicktest. [default: False]",
+          "arguments": [
+            {
+              "name": "NO_QUICKTEST",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--kill-running",
+          "recursive": false,
+          "hidden": false,
+          "description": "Close a running instance of the game first. Without it, a running game is an error, since it locks the mod's assemblies. [default: False]",
+          "arguments": [
+            {
+              "name": "KILL_RUNNING",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--dotnet",
+          "recursive": false,
+          "hidden": false,
+          "description": "The dotnet executable to run MSBuild with. Defaults to DOTNET_ROOT, the user install, then PATH.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "FileInfo"
+            }
+          ]
+        }
+      ],
+      "arguments": [
+        {
+          "name": "GAME_ARGUMENTS",
+          "description": "Extra arguments for the game, after --. Example: rim-mod-tool dev -- -savedatafolder=Saves/Test",
+          "required": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "type": "String[]"
+        }
+      ]
+    },
+    {
+      "name": "verify",
+      "description": "Build game versions as build does (deploying them to the game unless --no-deploy is given) and check the packaged output: About.xml, LoadFolders.xml, assemblies, build-info.json, and language XML.",
+      "options": [
+        {
+          "name": "--version",
+          "recursive": false,
+          "hidden": false,
+          "description": "Game versions to verify (repeatable or comma-separated). Defaults to every version in versions.json.",
+          "arguments": [
+            {
+              "name": "VERSION",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 100000
+              },
+              "type": "String[]"
+            }
+          ]
+        },
+        {
+          "name": "--configuration",
+          "recursive": false,
+          "hidden": false,
+          "description": "Debug (for example 1.7_DEBUG) or Release (1.7). [default: Release]",
+          "aliases": [
+            "-c"
+          ],
+          "arguments": [
+            {
+              "name": "CONFIGURATION",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "BuildConfiguration",
+              "allowedValues": [
+                "Debug",
+                "Release"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "--no-build",
+          "recursive": false,
+          "hidden": false,
+          "description": "Check the existing build/<ModName>/ output without building first. [default: False]",
+          "arguments": [
+            {
+              "name": "NO_BUILD",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--no-deploy",
+          "recursive": false,
+          "hidden": false,
+          "description": "Do not copy the packaged mod into the game's Mods folder. Deploying is skipped anyway when no GameDir is configured. [default: False]",
+          "arguments": [
+            {
+              "name": "NO_DEPLOY",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--allow-experimental",
+          "recursive": false,
+          "hidden": false,
+          "description": "Do not fail on problems with versions marked experimental in versions.json. [default: False]",
+          "arguments": [
+            {
+              "name": "ALLOW_EXPERIMENTAL",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--refs",
+          "recursive": false,
+          "hidden": false,
+          "description": "What to compile against: Auto uses the local game's assemblies when GameDir is the matching install and versions.json allows it, otherwise the Krafs.Rimworld.Ref NuGet package; Local or NuGet forces one. [default: Auto]",
+          "arguments": [
+            {
+              "name": "REFS",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "ReferenceSource",
+              "allowedValues": [
+                "Auto",
+                "Local",
+                "NuGet"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "--dotnet",
+          "recursive": false,
+          "hidden": false,
+          "description": "The dotnet executable to run MSBuild with. Defaults to DOTNET_ROOT, the user install, then PATH.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "FileInfo"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "matrix",
+      "description": "Print the game versions as a GitHub Actions matrix: {\"include\":[{\"version\":\"1.7\",\"experimental\":false},...]}.",
+      "options": [
+        {
+          "name": "--github-output",
+          "recursive": false,
+          "hidden": false,
+          "description": "Append matrix=<json> to the file named by GITHUB_OUTPUT instead of printing it. [default: False]",
+          "arguments": [
+            {
+              "name": "GITHUB_OUTPUT",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "package",
+      "description": "Zip the mod with every built game version, ready to distribute. Fails if a non-experimental version was not built, or was built in Debug.",
+      "options": [
+        {
+          "name": "--build",
+          "recursive": false,
+          "hidden": false,
+          "description": "Build every game version in Release with NuGet references first, as publish does. [default: False]",
+          "arguments": [
+            {
+              "name": "BUILD",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--artifacts",
+          "recursive": false,
+          "hidden": false,
+          "description": "Folder with the built <version>/ folders. Defaults to build/<ModName>.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--output",
+          "recursive": false,
+          "hidden": false,
+          "description": "The zip to write. Defaults to build/<ModName>.zip.",
+          "arguments": [
+            {
+              "name": "FILE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--allow-missing",
+          "recursive": false,
+          "hidden": false,
+          "description": "Package even if some game versions were not built (they are left out, with a warning). [default: False]",
+          "arguments": [
+            {
+              "name": "ALLOW_MISSING",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--allow-experimental",
+          "recursive": false,
+          "hidden": false,
+          "description": "Do not fail on problems with versions marked experimental in versions.json. [default: False]",
+          "arguments": [
+            {
+              "name": "ALLOW_EXPERIMENTAL",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--dotnet",
+          "recursive": false,
+          "hidden": false,
+          "description": "The dotnet executable to run MSBuild with. Defaults to DOTNET_ROOT, the user install, then PATH.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "FileInfo"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "publish",
+      "description": "Build every game version in release, verify the result (unless --no-verify), and upload it to the mod's Steam Workshop item. Needs the Steam client running and logged in to an account that owns RimWorld.",
+      "options": [
+        {
+          "name": "--change-note",
+          "recursive": false,
+          "hidden": false,
+          "description": "The change note shown on the Workshop item's change log.",
+          "arguments": [
+            {
+              "name": "TEXT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--change-note-file",
+          "recursive": false,
+          "hidden": false,
+          "description": "Read the change note from a file (for example a release notes section).",
+          "arguments": [
+            {
+              "name": "FILE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "FileInfo"
+            }
+          ]
+        },
+        {
+          "name": "--create",
+          "recursive": false,
+          "hidden": false,
+          "description": "Create a new Workshop item when About/PublishedFileId.txt does not exist, and save its id there. [default: False]",
+          "arguments": [
+            {
+              "name": "CREATE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--sync-metadata",
+          "recursive": false,
+          "hidden": false,
+          "description": "Also overwrite the item's title and description with <name> and <description> from About.xml. New items always get them. [default: False]",
+          "arguments": [
+            {
+              "name": "SYNC_METADATA",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--visibility",
+          "recursive": false,
+          "hidden": false,
+          "description": "Set the item's visibility. New items default to Private so they can be checked before going public; existing items keep theirs.",
+          "arguments": [
+            {
+              "name": "VISIBILITY",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "WorkshopVisibility",
+              "allowedValues": [
+                "Public",
+                "FriendsOnly",
+                "Private",
+                "Unlisted"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "--no-build",
+          "recursive": false,
+          "hidden": false,
+          "description": "Publish the existing release build in build/<ModName>/ instead of rebuilding every version. [default: False]",
+          "arguments": [
+            {
+              "name": "NO_BUILD",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--no-verify",
+          "recursive": false,
+          "hidden": false,
+          "description": "Skip the verify checks: only build every version in release (unless --no-build) and publish the result. [default: False]",
+          "arguments": [
+            {
+              "name": "NO_VERIFY",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--dry-run",
+          "recursive": false,
+          "hidden": false,
+          "description": "Build, verify (unless --no-verify), and stage the upload, then print what would be sent instead of contacting Steam. [default: False]",
+          "arguments": [
+            {
+              "name": "DRY_RUN",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--allow-experimental",
+          "recursive": false,
+          "hidden": false,
+          "description": "Do not fail on problems with versions marked experimental in versions.json. [default: False]",
+          "arguments": [
+            {
+              "name": "ALLOW_EXPERIMENTAL",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--dotnet",
+          "recursive": false,
+          "hidden": false,
+          "description": "The dotnet executable to run MSBuild with. Defaults to DOTNET_ROOT, the user install, then PATH.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "FileInfo"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -2,7 +2,7 @@
   "opencli": "0.1-draft",
   "info": {
     "title": "occtl",
-    "version": "1.25.0",
+    "version": "1.56.0",
     "description": "occtl, the OmniCore command line: sign in to an OmniCore server, manage plugins, schema and entities, and deploy OmniCore to Kubernetes (through the Kubernetes API) or Docker from an OmniCoreDeployment file. Install with: dotnet tool install --global OmniCore.Cli"
   },
   "x-inspectra": {
@@ -15,7 +15,7 @@
       "patchTarget": "Parse-postfix ()"
     },
     "cliFramework": "System.CommandLine",
-    "cliParsedDescription": "occtl: the OmniCore command line. Sign in, manage plugins, web parts, schema, entities, views and resources, and deploy OmniCore."
+    "cliParsedDescription": "occtl: the OmniCore command line. Sign in, manage plugins, web parts, schema, entities, views, forms, dashboards, workflows, roles and resources, and deploy OmniCore."
   },
   "options": [
     {
@@ -242,8 +242,145 @@
     },
     {
       "name": "plugin",
-      "description": "Manage plugins.",
+      "description": "Make and manage plugins.",
       "commands": [
+        {
+          "name": "new",
+          "description": "Make a new plugin project to open in Visual Studio: a solution, a class library referencing OmniCore.PlugIn, plugin.json with a schema, and a commented example of every kind of plugin object. Building it makes the .opl to install. Needs no server.",
+          "options": [
+            {
+              "name": "--output-dir",
+              "recursive": false,
+              "hidden": false,
+              "description": "The folder to make it in (default: .\\<name>). It must be new or empty, unless --force.",
+              "arguments": [
+                {
+                  "name": "OUTPUT_DIR",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "DirectoryInfo"
+                }
+              ]
+            },
+            {
+              "name": "--id",
+              "recursive": false,
+              "hidden": false,
+              "description": "The plugin id (default: the name). Letters, digits and '_', separated by '.' or '-'.",
+              "arguments": [
+                {
+                  "name": "ID",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--sdk-version",
+              "recursive": false,
+              "hidden": false,
+              "description": "The OmniCore.PlugIn version (default: 1.*, the newest 1.x; with a --source folder, the newest there).",
+              "arguments": [
+                {
+                  "name": "SDK_VERSION",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--source",
+              "recursive": false,
+              "hidden": false,
+              "description": "A NuGet package source with the SDK, a folder or URL: writes a nuget.config with it and nuget.org. (occtl plugin sdk saves the server's copy into a folder.)",
+              "arguments": [
+                {
+                  "name": "SOURCE",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--workflow-nodes",
+              "recursive": false,
+              "hidden": false,
+              "description": "Compile the workflow node examples, referencing the OmniCore.Workflows package (it must be in a source NuGet can reach). [default: False]",
+              "arguments": [
+                {
+                  "name": "WORKFLOW_NODES",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
+            },
+            {
+              "name": "--workflows-version",
+              "recursive": false,
+              "hidden": false,
+              "description": "The OmniCore.Workflows version (default: 1.*; with a --source folder, the newest there).",
+              "arguments": [
+                {
+                  "name": "WORKFLOWS_VERSION",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--force",
+              "recursive": false,
+              "hidden": false,
+              "description": "Write into a folder that isn't empty, replacing files with the same names. [default: False]",
+              "arguments": [
+                {
+                  "name": "FORCE",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
+            }
+          ],
+          "arguments": [
+            {
+              "name": "NAME",
+              "description": "The project's name, which is also its assembly, root namespace and (unless --id) plugin id, such as Contoso.Helpdesk.",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
         {
           "name": "list",
           "description": "List installed plugins."
@@ -355,11 +492,11 @@
     },
     {
       "name": "webpart",
-      "description": "Make and manage web part packages (.owp) for dashboards.",
+      "description": "Make and manage web part packages (.owp), and choose the perspectives form components target.",
       "commands": [
         {
           "name": "new",
-          "description": "Make a new web part project: the package (manifest, module, stylesheet, settings schema), the harness dashboard, a test, and package.json with the web part SDK. Needs no server.",
+          "description": "Make a new web part project: the package with a dashboard part, a form component and a view type (each with its module, stylesheet and settings schema), the harness dashboard, a test for each, and package.json with the web part SDK. Needs no server.",
           "options": [
             {
               "name": "--publisher",
@@ -399,7 +536,7 @@
               "name": "--part",
               "recursive": false,
               "hidden": false,
-              "description": "The first web part's short name, such as kpi-tile (default: the folder's name). Its id is <publisher>.<part> and its element <publisher>-<part>.",
+              "description": "The dashboard part's short name, such as kpi-tile (default: the folder's name). Its id is <publisher>.<part> and its element <publisher>-<part>. Not star-rating or card-view, the form component's and view type's.",
               "arguments": [
                 {
                   "name": "PART",
@@ -416,7 +553,7 @@
               "name": "--name",
               "recursive": false,
               "hidden": false,
-              "description": "The first web part's display name (default: from --part).",
+              "description": "The dashboard part's display name (default: from --part).",
               "arguments": [
                 {
                   "name": "NAME",
@@ -539,12 +676,85 @@
               "type": "String"
             }
           ]
+        },
+        {
+          "name": "components",
+          "description": "List the form components a form can hold (built in and from installed packages), with the perspectives each targets."
+        },
+        {
+          "name": "target",
+          "description": "Choose the perspectives a package's form component targets (System Admin): --perspective for each, --all, or --package for what its manifest names. A choice made here wins over the manifest. Forms already holding it on another perspective keep it and list it as a problem.",
+          "options": [
+            {
+              "name": "--perspective",
+              "recursive": false,
+              "hidden": false,
+              "description": "A perspective the component targets; repeat for more. The designer offers it only on forms for these, and a form placing it on another is refused.",
+              "arguments": [
+                {
+                  "name": "PERSPECTIVE",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 100000
+                  },
+                  "type": "String[]"
+                }
+              ]
+            },
+            {
+              "name": "--all",
+              "recursive": false,
+              "hidden": false,
+              "description": "Target all perspectives (the default when the package's manifest names none). [default: False]",
+              "arguments": [
+                {
+                  "name": "ALL",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
+            },
+            {
+              "name": "--package",
+              "recursive": false,
+              "hidden": false,
+              "description": "Forget the choice made here: target what the package's manifest names (all perspectives when it names none). [default: False]",
+              "arguments": [
+                {
+                  "name": "PACKAGE",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
+            }
+          ],
+          "arguments": [
+            {
+              "name": "COMPONENT",
+              "description": "The form component's web part id, such as contoso.rating.",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
         }
       ]
     },
     {
       "name": "schema",
-      "description": "Show and change the schema: fields, option sets, perspectives and relationships.",
+      "description": "Show and change the schema: fields, option sets, perspectives, relationships and validators.",
       "commands": [
         {
           "name": "get",
@@ -560,13 +770,13 @@
             },
             {
               "name": "set",
-              "description": "Define a field, or change its display name, description and (for an Options field) option set.",
+              "description": "Define a field, or change its display name, description, option set (Options fields), date format (DateTime fields) or validators.",
               "options": [
                 {
                   "name": "--type",
                   "recursive": false,
                   "hidden": false,
-                  "description": "Text, Integer, Decimal, Boolean, DateTime, Reference, Json, Options or File. Required for a new field; it cannot change.",
+                  "description": "Text, Integer, Decimal, Boolean, DateTime, Reference, Json, Options, File, RichText or User. Required for a new field; it cannot change.",
                   "arguments": [
                     {
                       "name": "TYPE",
@@ -587,6 +797,23 @@
                   "arguments": [
                     {
                       "name": "OPTION_SET",
+                      "required": true,
+                      "arity": {
+                        "minimum": 1,
+                        "maximum": 1
+                      },
+                      "type": "String"
+                    }
+                  ]
+                },
+                {
+                  "name": "--date-format",
+                  "recursive": false,
+                  "hidden": false,
+                  "description": "A DateTime field's format: DateAndTime (date and time, the default) or DateOnly (a calendar date with no time). Left out, an existing field keeps its own.",
+                  "arguments": [
+                    {
+                      "name": "DATE_FORMAT",
                       "required": true,
                       "arity": {
                         "minimum": 1,
@@ -627,6 +854,40 @@
                         "maximum": 1
                       },
                       "type": "String"
+                    }
+                  ]
+                },
+                {
+                  "name": "--validator",
+                  "recursive": false,
+                  "hidden": false,
+                  "description": "A validator its values must pass, by name (occtl schema validator list). Repeat it for each, in the order they run; they replace the ones there. Left out, they stay as they are.",
+                  "arguments": [
+                    {
+                      "name": "VALIDATOR",
+                      "required": true,
+                      "arity": {
+                        "minimum": 1,
+                        "maximum": 100000
+                      },
+                      "type": "String[]"
+                    }
+                  ]
+                },
+                {
+                  "name": "--no-validators",
+                  "recursive": false,
+                  "hidden": false,
+                  "description": "Remove its validators. [default: False]",
+                  "arguments": [
+                    {
+                      "name": "NO_VALIDATORS",
+                      "required": false,
+                      "arity": {
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "type": "Boolean"
                     }
                   ]
                 }
@@ -937,7 +1198,7 @@
                   "name": "--from",
                   "recursive": false,
                   "hidden": false,
-                  "description": "The first end: Perspective:One|Many[:referenceField], e.g. Order:Many:customer.",
+                  "description": "The first end: Perspective:One|Many[:referenceField], e.g. Order:Many:customer. Many on both ends, with no field, makes a many-to-many relationship (Student:Many, Course:Many).",
                   "arguments": [
                     {
                       "name": "FROM",
@@ -1018,6 +1279,25 @@
             {
               "name": "delete",
               "description": "Delete a relationship (its references are no longer checked).",
+              "options": [
+                {
+                  "name": "--remove-links",
+                  "recursive": false,
+                  "hidden": false,
+                  "description": "Also remove a many-to-many relationship's links, for good. Without it, one that still links entities isn't deleted. [default: False]",
+                  "arguments": [
+                    {
+                      "name": "REMOVE_LINKS",
+                      "required": false,
+                      "arity": {
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "type": "Boolean"
+                    }
+                  ]
+                }
+              ],
               "arguments": [
                 {
                   "name": "NAME",
@@ -1032,12 +1312,22 @@
               ]
             }
           ]
+        },
+        {
+          "name": "validator",
+          "description": "Validators: checks that plugins add and that run on every save, of a field that chooses them or of a perspective's entities.",
+          "commands": [
+            {
+              "name": "list",
+              "description": "List the validators that plugins add: field validators, with the types of field each is for, and entity validators, with the perspective each checks."
+            }
+          ]
         }
       ]
     },
     {
       "name": "solution",
-      "description": "Export and import solutions: files of schema and designs to move between OmniCores (System Admin).",
+      "description": "Export and import solutions: files of schema, designs and roles to move between OmniCores (System Admin).",
       "commands": [
         {
           "name": "list",
@@ -1152,7 +1442,7 @@
         },
         {
           "name": "import",
-          "description": "Apply a solution file: creates or updates each object, carrying on past any that can't be, and reports how each went.",
+          "description": "Apply a solution file: creates or updates each object, carrying on past any that can't be, and reports how each went. Shows the permissions its roles would gain or lose first, and asks before changing them.",
           "options": [
             {
               "name": "--report",
@@ -1168,6 +1458,43 @@
                     "maximum": 1
                   },
                   "type": "FileInfo"
+                }
+              ]
+            },
+            {
+              "name": "--preview",
+              "recursive": false,
+              "hidden": false,
+              "description": "Only show what it would do, with every permission roles would gain or lose; apply nothing. [default: False]",
+              "arguments": [
+                {
+                  "name": "PREVIEW",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
+            },
+            {
+              "name": "--yes",
+              "recursive": false,
+              "hidden": false,
+              "description": "Do not ask for confirmation when it changes permissions. [default: False]",
+              "aliases": [
+                "-y"
+              ],
+              "arguments": [
+                {
+                  "name": "YES",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
                 }
               ]
             }
@@ -1338,7 +1665,7 @@
               "name": "--where",
               "recursive": false,
               "hidden": false,
-              "description": "A filter in the OmniCore query language, e.g. \"creditLimit > 1000 & city = 'Leeds'\".",
+              "description": "A filter in the OmniCore query language, e.g. \"creditLimit > 1000 & city = 'Leeds'\" or \"assignedTo = me & dueDate <= today\".",
               "arguments": [
                 {
                   "name": "WHERE",
@@ -1870,11 +2197,11 @@
     },
     {
       "name": "view",
-      "description": "Manage views: sortable, searchable tables over one perspective each.",
+      "description": "Manage views: sortable, searchable tables (or calendars, or cards) over one perspective each. list and get read the server's JSON.",
       "commands": [
         {
           "name": "list",
-          "description": "List views: their perspectives, columns, and any problems after a schema change.",
+          "description": "List views: their perspectives, columns, and any problems after a schema change. -o json prints the server's JSON.",
           "options": [
             {
               "name": "--perspective",
@@ -1892,12 +2219,82 @@
                   "type": "String"
                 }
               ]
+            },
+            {
+              "name": "--raw",
+              "recursive": false,
+              "hidden": false,
+              "description": "Print the JSON exactly as the server sent it, unformatted (implies -o json). Default: indented. [default: False]",
+              "arguments": [
+                {
+                  "name": "RAW",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
+            },
+            {
+              "name": "--out",
+              "recursive": false,
+              "hidden": false,
+              "description": "Write the JSON to this file (replacing it) instead of printing it.",
+              "arguments": [
+                {
+                  "name": "OUT",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "FileInfo"
+                }
+              ]
             }
           ]
         },
         {
           "name": "get",
-          "description": "Show a view: its perspective, columns, filter and sort.",
+          "description": "Show a view: its perspective, columns, filter and sort. -o json prints the server's JSON.",
+          "options": [
+            {
+              "name": "--raw",
+              "recursive": false,
+              "hidden": false,
+              "description": "Print the JSON exactly as the server sent it, unformatted (implies -o json). Default: indented. [default: False]",
+              "arguments": [
+                {
+                  "name": "RAW",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
+            },
+            {
+              "name": "--out",
+              "recursive": false,
+              "hidden": false,
+              "description": "Write the JSON to this file (replacing it) instead of printing it.",
+              "arguments": [
+                {
+                  "name": "OUT",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "FileInfo"
+                }
+              ]
+            }
+          ],
           "arguments": [
             {
               "name": "NAME",
@@ -2031,6 +2428,40 @@
                     "maximum": 1
                   },
                   "type": "Int32"
+                }
+              ]
+            },
+            {
+              "name": "--type",
+              "recursive": false,
+              "hidden": false,
+              "description": "How the portal shows it: Grid (the default), Calendar, Cards, or an installed view type's id.",
+              "arguments": [
+                {
+                  "name": "TYPE",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--type-config",
+              "recursive": false,
+              "hidden": false,
+              "description": "The type's settings as JSON. A Calendar's: {\"startField\": …, \"endField\": … (optional), \"mode\": \"Day\", \"WorkWeek\" or \"Week\"}. Cards': {\"titleField\": … (optional, one of the columns; the first otherwise)}.",
+              "arguments": [
+                {
+                  "name": "TYPE_CONFIG",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
                 }
               ]
             }
@@ -2169,6 +2600,921 @@
               "type": "String"
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "form",
+      "description": "Read form definitions, as the Database API sends them.",
+      "commands": [
+        {
+          "name": "list",
+          "description": "List forms: their perspectives, layouts and number of components. -o json prints the server's JSON.",
+          "options": [
+            {
+              "name": "--raw",
+              "recursive": false,
+              "hidden": false,
+              "description": "Print the JSON exactly as the server sent it, unformatted (implies -o json). Default: indented. [default: False]",
+              "arguments": [
+                {
+                  "name": "RAW",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
+            },
+            {
+              "name": "--out",
+              "recursive": false,
+              "hidden": false,
+              "description": "Write the JSON to this file (replacing it) instead of printing it.",
+              "arguments": [
+                {
+                  "name": "OUT",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "FileInfo"
+                }
+              ]
+            },
+            {
+              "name": "--perspective",
+              "recursive": false,
+              "hidden": false,
+              "description": "Only the forms of this perspective (name or id).",
+              "arguments": [
+                {
+                  "name": "PERSPECTIVE",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "get",
+          "description": "Print a form's definition: the server's JSON, indented (--raw: as sent).",
+          "options": [
+            {
+              "name": "--raw",
+              "recursive": false,
+              "hidden": false,
+              "description": "Print the JSON exactly as the server sent it, unformatted (implies -o json). Default: indented. [default: False]",
+              "arguments": [
+                {
+                  "name": "RAW",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
+            },
+            {
+              "name": "--out",
+              "recursive": false,
+              "hidden": false,
+              "description": "Write the JSON to this file (replacing it) instead of printing it.",
+              "arguments": [
+                {
+                  "name": "OUT",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "FileInfo"
+                }
+              ]
+            }
+          ],
+          "arguments": [
+            {
+              "name": "NAME",
+              "description": "The form's name.",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "dashboard",
+      "description": "Read dashboard definitions, as the Database API sends them.",
+      "commands": [
+        {
+          "name": "list",
+          "description": "List dashboards: their layouts, parts, data sources and problems. -o json prints the server's JSON.",
+          "options": [
+            {
+              "name": "--raw",
+              "recursive": false,
+              "hidden": false,
+              "description": "Print the JSON exactly as the server sent it, unformatted (implies -o json). Default: indented. [default: False]",
+              "arguments": [
+                {
+                  "name": "RAW",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
+            },
+            {
+              "name": "--out",
+              "recursive": false,
+              "hidden": false,
+              "description": "Write the JSON to this file (replacing it) instead of printing it.",
+              "arguments": [
+                {
+                  "name": "OUT",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "FileInfo"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "get",
+          "description": "Print a dashboard's definition: the server's JSON, indented (--raw: as sent).",
+          "options": [
+            {
+              "name": "--raw",
+              "recursive": false,
+              "hidden": false,
+              "description": "Print the JSON exactly as the server sent it, unformatted (implies -o json). Default: indented. [default: False]",
+              "arguments": [
+                {
+                  "name": "RAW",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
+            },
+            {
+              "name": "--out",
+              "recursive": false,
+              "hidden": false,
+              "description": "Write the JSON to this file (replacing it) instead of printing it.",
+              "arguments": [
+                {
+                  "name": "OUT",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "FileInfo"
+                }
+              ]
+            }
+          ],
+          "arguments": [
+            {
+              "name": "NAME",
+              "description": "The dashboard's name.",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "workflow",
+      "description": "Read workflow definitions, as the Database API sends them (System Admin), and start manual ones.",
+      "commands": [
+        {
+          "name": "list",
+          "description": "List workflows (System Admin): their triggers, nodes, problems and last runs. -o json prints the server's JSON.",
+          "options": [
+            {
+              "name": "--raw",
+              "recursive": false,
+              "hidden": false,
+              "description": "Print the JSON exactly as the server sent it, unformatted (implies -o json). Default: indented. [default: False]",
+              "arguments": [
+                {
+                  "name": "RAW",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
+            },
+            {
+              "name": "--out",
+              "recursive": false,
+              "hidden": false,
+              "description": "Write the JSON to this file (replacing it) instead of printing it.",
+              "arguments": [
+                {
+                  "name": "OUT",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "FileInfo"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "get",
+          "description": "Print a workflow's definition (System Admin): the server's JSON, indented (--raw: as sent).",
+          "options": [
+            {
+              "name": "--raw",
+              "recursive": false,
+              "hidden": false,
+              "description": "Print the JSON exactly as the server sent it, unformatted (implies -o json). Default: indented. [default: False]",
+              "arguments": [
+                {
+                  "name": "RAW",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
+            },
+            {
+              "name": "--out",
+              "recursive": false,
+              "hidden": false,
+              "description": "Write the JSON to this file (replacing it) instead of printing it.",
+              "arguments": [
+                {
+                  "name": "OUT",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "FileInfo"
+                }
+              ]
+            }
+          ],
+          "arguments": [
+            {
+              "name": "NAME",
+              "description": "The workflow's name.",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "trigger",
+          "description": "Start a manual workflow through its trigger URL, with JSON as the run's Posted Data ({{posted.…}} in its nodes). Prints the queued run's id; the run goes on in the background. Needs Run on the workflow, from a role, or System Admin.",
+          "options": [
+            {
+              "name": "--data",
+              "recursive": false,
+              "hidden": false,
+              "description": "The Posted Data: JSON, e.g. '{\"customerId\": \"…\"}' (default: {}).",
+              "aliases": [
+                "-d"
+              ],
+              "arguments": [
+                {
+                  "name": "DATA",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--data-file",
+              "recursive": false,
+              "hidden": false,
+              "description": "A file holding the Posted Data as JSON.",
+              "arguments": [
+                {
+                  "name": "DATA_FILE",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "FileInfo"
+                }
+              ]
+            }
+          ],
+          "arguments": [
+            {
+              "name": "NAME",
+              "description": "The manual workflow's name.",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "role",
+      "description": "Manage database roles: what each may do with perspectives, the workflows it may run and the dashboards it may open (System Admin).",
+      "commands": [
+        {
+          "name": "list",
+          "description": "List roles, with their permissions on perspectives, the workflows they may run and the dashboards they may open."
+        },
+        {
+          "name": "get",
+          "description": "Show a role's permissions.",
+          "arguments": [
+            {
+              "name": "NAME",
+              "description": "The role's name. Quote one with spaces.",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "set",
+          "description": "Create a role, or change one: perspectives, workflows, dashboards and options left out stay as they are. Its users have the change from their next request.",
+          "options": [
+            {
+              "name": "--description",
+              "recursive": false,
+              "hidden": false,
+              "description": "What the role is for. \"\" removes it.",
+              "arguments": [
+                {
+                  "name": "DESCRIPTION",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--perspective",
+              "recursive": false,
+              "hidden": false,
+              "description": "A perspective and everything the role may do with it: \"Customer=Read,Write\", of Read, Write, Manage and History, or All. \"Customer=None\" takes it all away. Repeatable.",
+              "arguments": [
+                {
+                  "name": "PERSPECTIVE",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 100000
+                  },
+                  "type": "String[]"
+                }
+              ]
+            },
+            {
+              "name": "--run",
+              "recursive": false,
+              "hidden": false,
+              "description": "A workflow the role may start, if its trigger is manual. Repeatable.",
+              "arguments": [
+                {
+                  "name": "RUN",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 100000
+                  },
+                  "type": "String[]"
+                }
+              ]
+            },
+            {
+              "name": "--no-run",
+              "recursive": false,
+              "hidden": false,
+              "description": "A workflow the role may no longer start. Repeatable.",
+              "arguments": [
+                {
+                  "name": "NO_RUN",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 100000
+                  },
+                  "type": "String[]"
+                }
+              ]
+            },
+            {
+              "name": "--open",
+              "recursive": false,
+              "hidden": false,
+              "description": "A dashboard the role may open. Once any role may open a dashboard, only those roles' users (and System Admins) may. Repeatable.",
+              "arguments": [
+                {
+                  "name": "OPEN",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 100000
+                  },
+                  "type": "String[]"
+                }
+              ]
+            },
+            {
+              "name": "--no-open",
+              "recursive": false,
+              "hidden": false,
+              "description": "A dashboard the role may no longer open. Repeatable.",
+              "arguments": [
+                {
+                  "name": "NO_OPEN",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 100000
+                  },
+                  "type": "String[]"
+                }
+              ]
+            }
+          ],
+          "arguments": [
+            {
+              "name": "NAME",
+              "description": "The role's name. Quote one with spaces.",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "delete",
+          "description": "Delete a role, and take it from everyone who has it. Asks first at a terminal.",
+          "options": [
+            {
+              "name": "--yes",
+              "recursive": false,
+              "hidden": false,
+              "description": "Do not ask for confirmation. [default: False]",
+              "aliases": [
+                "-y"
+              ],
+              "arguments": [
+                {
+                  "name": "YES",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
+            }
+          ],
+          "arguments": [
+            {
+              "name": "NAME",
+              "description": "The role's name. Quote one with spaces.",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "audit",
+      "description": "Search, export and check the audit log: who changed what, and when (System Admin).",
+      "commands": [
+        {
+          "name": "list",
+          "description": "List the audit log's records, newest first.",
+          "options": [
+            {
+              "name": "--area",
+              "recursive": false,
+              "hidden": false,
+              "description": "Only this area: entity, comments, files, links, sharing, schema, security, definitions, settings, plugins, webparts, resources, workflows, solution, database or audit.",
+              "arguments": [
+                {
+                  "name": "AREA",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--action",
+              "recursive": false,
+              "hidden": false,
+              "description": "Only this action, e.g. updated, deleted, imported.",
+              "arguments": [
+                {
+                  "name": "ACTION",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--kind",
+              "recursive": false,
+              "hidden": false,
+              "description": "Only this kind of thing changed, e.g. view, role, field.",
+              "arguments": [
+                {
+                  "name": "KIND",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--target",
+              "recursive": false,
+              "hidden": false,
+              "description": "Only records whose target (a name or an id) contains this.",
+              "arguments": [
+                {
+                  "name": "TARGET",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--by",
+              "recursive": false,
+              "hidden": false,
+              "description": "Only changes by someone whose name or subject contains this.",
+              "arguments": [
+                {
+                  "name": "BY",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--entity",
+              "recursive": false,
+              "hidden": false,
+              "description": "Only one entity's history: its id.",
+              "arguments": [
+                {
+                  "name": "ENTITY",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--from",
+              "recursive": false,
+              "hidden": false,
+              "description": "From this date or time, e.g. 2026-12-01.",
+              "arguments": [
+                {
+                  "name": "FROM",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--to",
+              "recursive": false,
+              "hidden": false,
+              "description": "Before this date or time.",
+              "arguments": [
+                {
+                  "name": "TO",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--take",
+              "recursive": false,
+              "hidden": false,
+              "description": "How many records (default 50, at most 500). [default: 50]",
+              "arguments": [
+                {
+                  "name": "TAKE",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "Int32"
+                }
+              ]
+            },
+            {
+              "name": "--skip",
+              "recursive": false,
+              "hidden": false,
+              "description": "Records to skip (paging).",
+              "arguments": [
+                {
+                  "name": "SKIP",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "Int32"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "export",
+          "description": "Save the audit log's records, oldest first, to a file. The export is recorded in the log.",
+          "options": [
+            {
+              "name": "--area",
+              "recursive": false,
+              "hidden": false,
+              "description": "Only this area: entity, comments, files, links, sharing, schema, security, definitions, settings, plugins, webparts, resources, workflows, solution, database or audit.",
+              "arguments": [
+                {
+                  "name": "AREA",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--action",
+              "recursive": false,
+              "hidden": false,
+              "description": "Only this action, e.g. updated, deleted, imported.",
+              "arguments": [
+                {
+                  "name": "ACTION",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--kind",
+              "recursive": false,
+              "hidden": false,
+              "description": "Only this kind of thing changed, e.g. view, role, field.",
+              "arguments": [
+                {
+                  "name": "KIND",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--target",
+              "recursive": false,
+              "hidden": false,
+              "description": "Only records whose target (a name or an id) contains this.",
+              "arguments": [
+                {
+                  "name": "TARGET",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--by",
+              "recursive": false,
+              "hidden": false,
+              "description": "Only changes by someone whose name or subject contains this.",
+              "arguments": [
+                {
+                  "name": "BY",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--entity",
+              "recursive": false,
+              "hidden": false,
+              "description": "Only one entity's history: its id.",
+              "arguments": [
+                {
+                  "name": "ENTITY",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--from",
+              "recursive": false,
+              "hidden": false,
+              "description": "From this date or time, e.g. 2026-12-01.",
+              "arguments": [
+                {
+                  "name": "FROM",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--to",
+              "recursive": false,
+              "hidden": false,
+              "description": "Before this date or time.",
+              "arguments": [
+                {
+                  "name": "TO",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--format",
+              "recursive": false,
+              "hidden": false,
+              "description": "csv (the default) or jsonl. [default: csv]",
+              "arguments": [
+                {
+                  "name": "FORMAT",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--output",
+              "recursive": false,
+              "hidden": false,
+              "description": "The file to write (default: audit-<date>.<format> in the current folder).",
+              "aliases": [
+                "-o"
+              ],
+              "arguments": [
+                {
+                  "name": "OUTPUT",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "FileInfo"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "verify",
+          "description": "Check that no record has been changed or removed on disk. Fails if one has."
         }
       ]
     },
@@ -2342,6 +3688,23 @@
                     "maximum": 1
                   },
                   "type": "Int32"
+                }
+              ]
+            },
+            {
+              "name": "--foundry-key",
+              "recursive": false,
+              "hidden": false,
+              "description": "Ask for Rocket's Foundry API key again, to change it (it's asked for when none is stored yet). [default: False]",
+              "arguments": [
+                {
+                  "name": "FOUNDRY_KEY",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
                 }
               ]
             }

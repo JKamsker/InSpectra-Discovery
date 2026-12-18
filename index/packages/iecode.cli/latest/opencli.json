@@ -2,7 +2,7 @@
   "opencli": "0.1-draft",
   "info": {
     "title": "IECode CLI",
-    "version": "0.2.23",
+    "version": "0.2.30",
     "description": "iecode: TwinCAT 3 engineering from the command line (build, activate, libraries, protection, ADS). The commands that drive TwinCAT need Windows with TwinCAT XAE 4024 or 4026; the file-based commands run on any OS. Not affiliated with Beckhoff Automation GmbH."
   },
   "x-inspectra": {
@@ -10,13 +10,13 @@
     "generator": "InSpectra.Gen",
     "hookCapture": {
       "cliFramework": "System.CommandLine",
-      "frameworkVersion": "3.0.0.0",
-      "systemCommandLineVersion": "3.0.0.0",
+      "frameworkVersion": "3.0.1.0",
+      "systemCommandLineVersion": "3.0.1.0",
       "patchTarget": "Parse-postfix ()"
     },
     "cliFramework": "System.CommandLine",
     "cliParsedTitle": "iecode",
-    "cliParsedDescription": "iecode – TwinCAT engineering from the command line: build, activate, libraries, protection.\nCommands that drive TwinCAT XAE need Windows; file-based commands work on any OS."
+    "cliParsedDescription": "iecode – TwinCAT engineering from the command line: build, activate, libraries, protection.\nCommands that drive TwinCAT XAE need Windows; file-based commands work on any OS.\nExit codes: 0 ok, 1 failed, 2 usage, 3 not found, 10 build failed, 11 activation, 12 library, 13 protection, 14 user management, 15 TwinCAT version missing, 16 target, 17 timeout, 18 IO links changed, 19 ADS interface changed, 20 needs Windows, 21 not formatted, 22 lint findings, 99 unexpected, 130 cancelled."
   },
   "options": [
     {
@@ -200,10 +200,27 @@
       "name": "--timeout",
       "recursive": true,
       "hidden": false,
-      "description": "Abort build/activation after N seconds (default 1800)",
+      "description": "Abort build/activation, or a library install waiting for the repository, after N seconds (default 1800)",
       "arguments": [
         {
           "name": "TIMEOUT",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          },
+          "type": "Int32"
+        }
+      ]
+    },
+    {
+      "name": "--max-errors",
+      "recursive": true,
+      "hidden": false,
+      "description": "Print at most N errors (and N warnings) per build; 0 = all (default: 50 on a console, all when stderr is redirected). JSON always has all; root causes are always printed",
+      "arguments": [
+        {
+          "name": "MAX_ERRORS",
           "required": true,
           "arity": {
             "minimum": 1,
@@ -359,6 +376,91 @@
                 "maximum": 1
               },
               "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--no-save",
+          "recursive": false,
+          "hidden": false,
+          "description": "Don't save the solution before building, and close it without saving (XAE may still save a project it changes while building) [default: False]",
+          "arguments": [
+            {
+              "name": "NO_SAVE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--isolate",
+          "recursive": false,
+          "hidden": false,
+          "description": "Build in a temporary copy of the repository (ignored files included), so the working tree stays as it is [default: False]",
+          "arguments": [
+            {
+              "name": "ISOLATE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--keep-isolated",
+          "recursive": false,
+          "hidden": false,
+          "description": "With --isolate: keep the copy and print its path [default: False]",
+          "arguments": [
+            {
+              "name": "KEEP_ISOLATED",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--isolate-dir",
+          "recursive": false,
+          "hidden": false,
+          "description": "With --isolate: parent folder of the copy (default: %TEMP%\\iecode\\b)",
+          "arguments": [
+            {
+              "name": "ISOLATE_DIR",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--copy-tmc",
+          "recursive": false,
+          "hidden": false,
+          "description": "With --isolate: copy the .tmc files the build wrote back next to the PLC projects [default: False]",
+          "arguments": [
+            {
+              "name": "COPY_TMC",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
             }
           ]
         }
@@ -709,7 +811,7 @@
               "name": "--out",
               "recursive": false,
               "hidden": false,
-              "description": "Output folder (default: next to the solution)",
+              "description": "Output folder (default: dist next to the solution)",
               "aliases": [
                 "-o"
               ],
@@ -899,6 +1001,23 @@
                   "type": "String"
                 }
               ]
+            },
+            {
+              "name": "--repository",
+              "recursive": false,
+              "hidden": false,
+              "description": "Library repository folder for the highest installed version of * references (default: TwinCAT's Managed Libraries)",
+              "arguments": [
+                {
+                  "name": "REPOSITORY",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
             }
           ],
           "arguments": [
@@ -932,13 +1051,13 @@
         },
         {
           "name": "update",
-          "description": "Set a library to a version in every .plcproj below the paths (text edit, keeps formatting)",
+          "description": "Set libraries to a version in every .plcproj below the paths (text edit, keeps formatting)",
           "options": [
             {
               "name": "--lib",
               "recursive": false,
               "hidden": false,
-              "description": "Library name, e.g. Tc3_MotorLib",
+              "description": "Library name, e.g. Tc3_MotorLib, or name=version (repeatable)",
               "aliases": [
                 "-l"
               ],
@@ -948,9 +1067,9 @@
                   "required": true,
                   "arity": {
                     "minimum": 1,
-                    "maximum": 1
+                    "maximum": 100000
                   },
-                  "type": "String"
+                  "type": "String[]"
                 }
               ]
             },
@@ -958,7 +1077,7 @@
               "name": "--to",
               "recursive": false,
               "hidden": false,
-              "description": "New version, or * for always newest (default: newest installed with --repository, else required)",
+              "description": "New version for the named libraries, latest, or * for always newest (default: newest installed)",
               "arguments": [
                 {
                   "name": "TO",
@@ -975,7 +1094,7 @@
               "name": "--vendor",
               "recursive": false,
               "hidden": false,
-              "description": "Only references from this vendor",
+              "description": "Only references from this vendor; without --lib: every library of this vendor, each to its newest installed version",
               "arguments": [
                 {
                   "name": "VENDOR",
@@ -992,7 +1111,7 @@
               "name": "--from-project",
               "recursive": false,
               "hidden": false,
-              "description": "Take the version from this library .plcproj (its ProjectVersion)",
+              "description": "Take the version from this library .plcproj (its ProjectVersion); needs exactly one --lib",
               "arguments": [
                 {
                   "name": "FROM_PROJECT",
@@ -1096,13 +1215,30 @@
               "name": "--lib",
               "recursive": false,
               "hidden": false,
-              "description": "Only this library",
+              "description": "Only libraries matching this name (* and ? as wildcards, e.g. Tc3_*)",
               "aliases": [
                 "-l"
               ],
               "arguments": [
                 {
                   "name": "LIB",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--vendor",
+              "recursive": false,
+              "hidden": false,
+              "description": "Only libraries of this vendor",
+              "arguments": [
+                {
+                  "name": "VENDOR",
                   "required": true,
                   "arity": {
                     "minimum": 1,
@@ -1128,6 +1264,41 @@
                   "type": "String"
                 }
               ]
+            }
+          ]
+        },
+        {
+          "name": "check",
+          "description": "Find library references that cannot resolve before a build: missing pinned versions and * references with no version installed",
+          "options": [
+            {
+              "name": "--repository",
+              "recursive": false,
+              "hidden": false,
+              "description": "Library repository folder (repeatable; default: every TwinCAT repository on this PC)",
+              "arguments": [
+                {
+                  "name": "REPOSITORY",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 100000
+                  },
+                  "type": "String[]"
+                }
+              ]
+            }
+          ],
+          "arguments": [
+            {
+              "name": "PATHS",
+              "description": "Projects to check (.sln, .plcproj or folders; default: current folder)",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 100000
+              },
+              "type": "String[]"
             }
           ]
         },
@@ -1228,7 +1399,7 @@
               "name": "--overwrite",
               "recursive": false,
               "hidden": false,
-              "description": "Replace versions that are already installed [default: False]",
+              "description": "Folders: replace versions that are already installed (a single file is always installed over an existing version) [default: False]",
               "arguments": [
                 {
                   "name": "OVERWRITE",
@@ -1397,6 +1568,40 @@
               ]
             },
             {
+              "name": "--all",
+              "recursive": false,
+              "hidden": false,
+              "description": "Every library of --vendor installed at --version (one version, not 'all'); names come from the library repository [default: False]",
+              "arguments": [
+                {
+                  "name": "ALL",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
+            },
+            {
+              "name": "--repository",
+              "recursive": false,
+              "hidden": false,
+              "description": "With --all: must be the repository RepTool's profile changes (shown in the output); only needed for an old installation without per-build RepTool folders",
+              "arguments": [
+                {
+                  "name": "REPOSITORY",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
               "name": "--profile",
               "recursive": false,
               "hidden": false,
@@ -1417,10 +1622,10 @@
           "arguments": [
             {
               "name": "LIBRARIES",
-              "description": "Library names",
-              "required": true,
+              "description": "Library names (none with --all)",
+              "required": false,
               "arity": {
-                "minimum": 1,
+                "minimum": 0,
                 "maximum": 100000
               },
               "type": "String[]"
@@ -1555,6 +1760,23 @@
                   "type": "Boolean"
                 }
               ]
+            },
+            {
+              "name": "--no-save",
+              "recursive": false,
+              "hidden": false,
+              "description": "Don't save the solutions before building (libraries installed for their users are still saved) [default: False]",
+              "arguments": [
+                {
+                  "name": "NO_SAVE",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
             }
           ],
           "arguments": [
@@ -1676,12 +1898,116 @@
       ]
     },
     {
+      "name": "format",
+      "description": "Format Structured Text in object files: indentation, spaces, aligned declarations, keyword case (settings: .iecode.json)",
+      "options": [
+        {
+          "name": "--check",
+          "recursive": false,
+          "hidden": false,
+          "description": "Write nothing; exit 21 when a file is not formatted (CI) [default: False]",
+          "arguments": [
+            {
+              "name": "CHECK",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--diff",
+          "recursive": false,
+          "hidden": false,
+          "description": "Write nothing; show the changed lines [default: False]",
+          "arguments": [
+            {
+              "name": "DIFF",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        }
+      ],
+      "arguments": [
+        {
+          "name": "PATHS",
+          "description": "Object files (.TcPOU, .TcDUT, .TcGVL, .TcIO), folders, .plcproj or .sln (default: current folder)",
+          "required": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "type": "String[]"
+        }
+      ]
+    },
+    {
+      "name": "lint",
+      "description": "Check object files: XML structure and Structured Text rules (settings: .iecode.json)\nRules: xml-parse, merge-conflict, guid-format, guid-unique, name-mismatch, file-name-mismatch, member-structure, lineids-orphan, naming-prefix, no-effect-statement, unused-variable, real-equality, empty-branch, empty-statement, case-without-else, not-formatted",
+      "options": [
+        {
+          "name": "--rule",
+          "recursive": false,
+          "hidden": false,
+          "description": "Level of a rule for this run: <id>=error|warning|info|hint|off (repeatable; wins over .iecode.json)",
+          "arguments": [
+            {
+              "name": "RULE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 100000
+              },
+              "type": "String[]"
+            }
+          ]
+        },
+        {
+          "name": "--fail-on",
+          "recursive": false,
+          "hidden": false,
+          "description": "Exit 22 on findings of this level or worse: error | warning | info | never [default: error]",
+          "arguments": [
+            {
+              "name": "FAIL_ON",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        }
+      ],
+      "arguments": [
+        {
+          "name": "PATHS",
+          "description": "Object files (.TcPOU, .TcDUT, .TcGVL, .TcIO), folders, .plcproj or .sln (default: current folder)",
+          "required": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "type": "String[]"
+        }
+      ]
+    },
+    {
       "name": "io",
       "description": "IO links: list the variable ↔ channel mappings and compare them with git history",
       "commands": [
         {
           "name": "links",
-          "description": "List the IO links of TwinCAT projects",
+          "description": "List the IO links of TwinCAT projects (active mappings; JSON and CSV split each link into project, device, box, channel, entry, direction, PLC task and symbol)",
           "options": [
             {
               "name": "--at",
@@ -1704,7 +2030,7 @@
               "name": "--csv",
               "recursive": false,
               "hidden": false,
-              "description": "Also write the list to a CSV file",
+              "description": "Also write the list to a CSV file ('-' = only the CSV, on stdout)",
               "arguments": [
                 {
                   "name": "CSV",
@@ -1807,7 +2133,7 @@
               "name": "--csv",
               "recursive": false,
               "hidden": false,
-              "description": "Also write the changes to a CSV file",
+              "description": "Also write the changes to a CSV file ('-' = only the CSV, on stdout)",
               "arguments": [
                 {
                   "name": "CSV",
@@ -2378,6 +2704,39 @@
                 "maximum": 1
               },
               "type": "String"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "shells",
+      "description": "XAE shells started by iecode: list them, end the ones a killed run left behind",
+      "commands": [
+        {
+          "name": "list",
+          "description": "List the XAE shells iecode started that still run"
+        },
+        {
+          "name": "kill",
+          "description": "End the XAE shells iecode started and left behind (asks first; --yes in scripts)",
+          "options": [
+            {
+              "name": "--force",
+              "recursive": false,
+              "hidden": false,
+              "description": "Also end shells whose iecode still runs (a live command fails then) [default: False]",
+              "arguments": [
+                {
+                  "name": "FORCE",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
             }
           ]
         }

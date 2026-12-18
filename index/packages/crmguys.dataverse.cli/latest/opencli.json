@@ -2,7 +2,7 @@
   "opencli": "0.1-draft",
   "info": {
     "title": "dv",
-    "version": "0.1.0-alpha.1",
+    "version": "0.1.0-alpha.3",
     "description": "Command-line tool for Microsoft Dataverse: work with solutions, tables, columns, choices and records, from a workstation or a pipeline. Early preview; deployment of web resources and plugins is planned."
   },
   "x-inspectra": {
@@ -151,10 +151,10 @@
           "name": "--mode",
           "recursive": false,
           "hidden": false,
-          "description": "'interactive' signs a person in through the browser; 'client-secret' signs an app in with the secret in DV_CLIENT_SECRET. Defaults to the profile's mode, or interactive.",
+          "description": "'interactive' signs a person in through the browser; 'broker' through the Windows sign-in broker, which shows Entra the device, for tenants that require a compliant device (Windows only); 'client-secret' signs an app in with the secret in DV_CLIENT_SECRET. Defaults to the profile's mode, or interactive.",
           "arguments": [
             {
-              "name": "INTERACTIVE|CLIENT_SECRET",
+              "name": "INTERACTIVE|BROKER|CLIENT_SECRET",
               "required": true,
               "arity": {
                 "minimum": 1,
@@ -514,7 +514,7 @@
       "commands": [
         {
           "name": "login",
-          "description": "Sign the profile in, interactively or with a client secret, and record how in the profile.",
+          "description": "Sign the profile in through the browser, the Windows sign-in broker or with a client secret, and record how in the profile.",
           "options": [
             {
               "name": "--client-id",
@@ -554,10 +554,10 @@
               "name": "--mode",
               "recursive": false,
               "hidden": false,
-              "description": "'interactive' signs a person in through the browser; 'client-secret' signs an app in with the secret in DV_CLIENT_SECRET. Defaults to the profile's mode, or interactive.",
+              "description": "'interactive' signs a person in through the browser; 'broker' through the Windows sign-in broker, which shows Entra the device, for tenants that require a compliant device (Windows only); 'client-secret' signs an app in with the secret in DV_CLIENT_SECRET. Defaults to the profile's mode, or interactive.",
               "arguments": [
                 {
-                  "name": "INTERACTIVE|CLIENT_SECRET",
+                  "name": "INTERACTIVE|BROKER|CLIENT_SECRET",
                   "required": true,
                   "arity": {
                     "minimum": 1,
@@ -699,7 +699,7 @@
     },
     {
       "name": "solution",
-      "description": "List, create and select solutions, and manage their versions.",
+      "description": "List, create and select solutions, list their components and add existing ones, and manage their versions.",
       "commands": [
         {
           "name": "list",
@@ -828,6 +828,154 @@
                 "maximum": 1
               },
               "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "list-components",
+          "description": "List the components of a solution by type and name, the parts of a table or app nested below it. A table's behavior says what it brings along: its properties and every part (all), its properties and the listed parts (withoutSubcomponents), or only the listed parts (shell).",
+          "options": [
+            {
+              "name": "--type",
+              "recursive": false,
+              "hidden": false,
+              "description": "Only components of this type, as a flat list in which each names the component it belongs to: a type name such as table, column, form, view, webResource, modelDrivenApp or appsetting, or a component type number.",
+              "arguments": [
+                {
+                  "name": "TYPE",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--solution",
+              "recursive": false,
+              "hidden": false,
+              "description": "The unique name of the solution. Defaults to the profile's solution.",
+              "arguments": [
+                {
+                  "name": "UNIQUE_NAME",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "add-component",
+          "description": "Add an existing form, view, web resource or table to an unmanaged solution without changing it. A component the solution holds already is left as it is.",
+          "options": [
+            {
+              "name": "--form",
+              "recursive": false,
+              "hidden": false,
+              "description": "The ID of a form (systemformid). Its table comes along as a shell when the solution does not hold it yet.",
+              "arguments": [
+                {
+                  "name": "ID",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "Guid"
+                }
+              ]
+            },
+            {
+              "name": "--view",
+              "recursive": false,
+              "hidden": false,
+              "description": "The ID of a system view (savedqueryid). Its table comes along as a shell when the solution does not hold it yet.",
+              "arguments": [
+                {
+                  "name": "ID",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "Guid"
+                }
+              ]
+            },
+            {
+              "name": "--web-resource",
+              "recursive": false,
+              "hidden": false,
+              "description": "The name of a web resource, such as cts_/scripts/main.js.",
+              "arguments": [
+                {
+                  "name": "NAME",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--table",
+              "recursive": false,
+              "hidden": false,
+              "description": "The logical name of a table. It is added as a shell: without its columns, forms, views or properties.",
+              "arguments": [
+                {
+                  "name": "LOGICAL_NAME",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--include-required",
+              "recursive": false,
+              "hidden": false,
+              "description": "Also add the components that the component requires. [default: False]",
+              "arguments": [
+                {
+                  "name": "INCLUDE_REQUIRED",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
+            },
+            {
+              "name": "--solution",
+              "recursive": false,
+              "hidden": false,
+              "description": "The unique name of the solution. Defaults to the profile's solution.",
+              "arguments": [
+                {
+                  "name": "UNIQUE_NAME",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
             }
           ]
         },
@@ -3342,6 +3490,97 @@
       ]
     },
     {
+      "name": "publish",
+      "description": "Publish customizations, so that apps show them and solution exports contain them. Lists the drafts of forms, views, charts and web resources that go live; drafts of columns, table properties, the ribbon and choices are not listed. While another customization runs in the environment, such as a solution import, keeps trying for about 10 minutes.",
+      "options": [
+        {
+          "name": "--table",
+          "recursive": false,
+          "hidden": false,
+          "description": "The logical name of a table. Publishes all its unpublished changes, such as forms, views, columns and ribbon, also those of other people. Repeat for more tables.",
+          "arguments": [
+            {
+              "name": "LOGICAL_NAME",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 100000
+              },
+              "type": "String[]"
+            }
+          ]
+        },
+        {
+          "name": "--choice",
+          "recursive": false,
+          "hidden": false,
+          "description": "The name of a global choice. Repeat for more choices.",
+          "arguments": [
+            {
+              "name": "NAME",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 100000
+              },
+              "type": "String[]"
+            }
+          ]
+        },
+        {
+          "name": "--web-resource",
+          "recursive": false,
+          "hidden": false,
+          "description": "The name of a web resource, such as cts_/scripts/main.js. Repeat for more web resources.",
+          "arguments": [
+            {
+              "name": "NAME",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 100000
+              },
+              "type": "String[]"
+            }
+          ]
+        },
+        {
+          "name": "--all",
+          "recursive": false,
+          "hidden": false,
+          "description": "Publish all customizations of the environment. Runs as a system job, which dv waits for. [default: False]",
+          "arguments": [
+            {
+              "name": "ALL",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--dry-run",
+          "recursive": false,
+          "hidden": false,
+          "description": "List the drafts of forms, views, charts and web resources that publishing would take live, and publish nothing. [default: False]",
+          "arguments": [
+            {
+              "name": "DRY_RUN",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "record",
       "description": "Query, create and update records.",
       "commands": [
@@ -3484,6 +3723,23 @@
                   "type": "Boolean"
                 }
               ]
+            },
+            {
+              "name": "--unpublished",
+              "recursive": false,
+              "hidden": false,
+              "description": "Read the unpublished versions, drafts included, of systemform, savedquery, savedqueryvisualization, webresource records. OData only. [default: False]",
+              "arguments": [
+                {
+                  "name": "UNPUBLISHED",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
             }
           ]
         },
@@ -3546,7 +3802,7 @@
         },
         {
           "name": "update",
-          "description": "Change columns of an existing record; never creates one.",
+          "description": "Change columns of an existing record; never creates one. A form, view, chart or web resource whose unpublished draft differs from the published version is left unchanged unless --overwrite-draft is given.",
           "options": [
             {
               "name": "--table",
@@ -3613,6 +3869,23 @@
                     "maximum": 1
                   },
                   "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--overwrite-draft",
+              "recursive": false,
+              "hidden": false,
+              "description": "Replace the unpublished draft of a form, view, chart or web resource even when it differs from the published version. [default: False]",
+              "arguments": [
+                {
+                  "name": "OVERWRITE_DRAFT",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
                 }
               ]
             }

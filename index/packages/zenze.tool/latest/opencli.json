@@ -2,8 +2,8 @@
   "opencli": "0.1-draft",
   "info": {
     "title": "zenze",
-    "version": "0.8.0",
-    "description": "The zenze command line tool: generates entities, table maps and crudders from the schema of a MySQL, MariaDB, PostgreSQL or SQLite database, and applies its migration scripts"
+    "version": "0.13.0",
+    "description": "The zenze command line tool: generates entities, table maps and crudders from the schema of a MySQL, MariaDB, PostgreSQL, SQLite or SQL Server database, and applies its migration scripts"
   },
   "x-inspectra": {
     "artifactSource": "crawled-from-help",
@@ -35,7 +35,7 @@
           "name": "--provider",
           "recursive": false,
           "hidden": false,
-          "description": "The database, required: mysql, mariadb, postgresql or sqlite",
+          "description": "The database, required: mysql, mariadb, postgresql, sqlite or sqlserver",
           "arguments": [
             {
               "name": "NAME",
@@ -67,7 +67,7 @@
           "name": "--schema",
           "recursive": false,
           "hidden": false,
-          "description": "The schema the scripts run in (the database on MySQL and MariaDB); by default the one of the connection",
+          "description": "The schema the scripts run in (the database on MySQL and MariaDB); by default the one of the connection;\nrefused on SQLite and SQL Server",
           "arguments": [
             {
               "name": "SCHEMA",
@@ -207,7 +207,7 @@
           "name": "--provider",
           "recursive": false,
           "hidden": false,
-          "description": "The database, required: mysql, mariadb, postgresql or sqlite",
+          "description": "The database, required: mysql, mariadb, postgresql, sqlite or sqlserver",
           "arguments": [
             {
               "name": "PROVIDER",
@@ -223,7 +223,7 @@
           "name": "--guid-policy",
           "recursive": false,
           "hidden": false,
-          "description": "Which MySQL, MariaDB and SQLite columns are Guid: manual (default: uuid, plus the --guid columns),\nauto (every uuid, char(36) and binary(16)) or never (uuid and char(36) as string);\non SQLite also the GUID and UNIQUEIDENTIFIER types, while binary(16) and BLOB(16)\nstay bytes, since Microsoft.Data.Sqlite writes GUIDs as text;\non PostgreSQL uuid is always Guid, so auto and manual are the same and never is refused.\nbinary(16) as Guid needs the GuidFormat of the connection that matches the stored bytes\n(e.g. GuidFormat=Binary16); char(36) holding text other than GUIDs needs GuidFormat=None",
+          "description": "Which MySQL, MariaDB and SQLite columns are Guid: manual (default: uuid, plus the --guid columns),\nauto (every uuid, char(36) and binary(16)) or never (uuid and char(36) as string);\non SQLite also the GUID and UNIQUEIDENTIFIER types, while binary(16) and BLOB(16)\nstay bytes, since Microsoft.Data.Sqlite writes GUIDs as text;\non PostgreSQL uuid and on SQL Server uniqueidentifier are always Guid, so auto and manual are the same and never is refused.\nbinary(16) as Guid needs the GuidFormat of the connection that matches the stored bytes\n(e.g. GuidFormat=Binary16); char(36) holding text other than GUIDs needs GuidFormat=None",
           "arguments": [
             {
               "name": "POLICY",
@@ -322,6 +322,76 @@
           ]
         },
         {
+          "name": "--exclude-column",
+          "recursive": false,
+          "hidden": false,
+          "description": "A column left out of the generated code (e.g. of a type without a .NET one);\nit must accept NULL or have a default, and not belong to a key; repeatable",
+          "arguments": [
+            {
+              "name": "SCHEMATABLECOLUMN",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--concurrency-column",
+          "recursive": false,
+          "hidden": false,
+          "description": "A column that changes at every update, so that updating or deleting a row changed\nby someone else after it was read fails: a required integer, incremented by the crudder, or an\nON UPDATE CURRENT_TIMESTAMP; the name alone means every table that has it; repeatable.\nA SQL Server rowversion is used without asking",
+          "arguments": [
+            {
+              "name": "SCHEMATABLECOLUMN",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--view",
+          "recursive": false,
+          "hidden": false,
+          "description": "A view to generate, only for reading, or * for all of them; repeatable",
+          "arguments": [
+            {
+              "name": "NAME",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--json-column",
+          "recursive": false,
+          "hidden": false,
+          "description": "A column with JSON text read and written as an object of a type of yours,\nwith its namespace (e.g. users.address=Shop.Models.Address); repeatable",
+          "arguments": [
+            {
+              "name": "SCHEMATABLECOLUMNTYPE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--check",
+          "recursive": false,
+          "hidden": false,
+          "description": "Writes nothing and exits with 1 when the code does not match the database, e.g. in a CI"
+        },
+        {
           "name": "--custom-relations",
           "recursive": false,
           "hidden": false,
@@ -379,7 +449,7 @@
           "name": "--schema",
           "recursive": false,
           "hidden": false,
-          "description": "The schema the scripts run in (the database on MySQL and MariaDB); by default the one of the connection",
+          "description": "The schema the scripts run in (the database on MySQL and MariaDB); by default the one of the connection;\nrefused on SQLite and SQL Server",
           "arguments": [
             {
               "name": "SCHEMA",
@@ -517,7 +587,7 @@
       "name": "--provider",
       "recursive": false,
       "hidden": false,
-      "description": "The database, required: mysql, mariadb, postgresql or sqlite",
+      "description": "The database, required: mysql, mariadb, postgresql, sqlite or sqlserver",
       "arguments": [
         {
           "name": "PROVIDER",
@@ -533,7 +603,7 @@
       "name": "--guid-policy",
       "recursive": false,
       "hidden": false,
-      "description": "Which MySQL, MariaDB and SQLite columns are Guid: manual (default: uuid, plus the --guid columns),\nauto (every uuid, char(36) and binary(16)) or never (uuid and char(36) as string);\non SQLite also the GUID and UNIQUEIDENTIFIER types, while binary(16) and BLOB(16)\nstay bytes, since Microsoft.Data.Sqlite writes GUIDs as text;\non PostgreSQL uuid is always Guid, so auto and manual are the same and never is refused.\nbinary(16) as Guid needs the GuidFormat of the connection that matches the stored bytes\n(e.g. GuidFormat=Binary16); char(36) holding text other than GUIDs needs GuidFormat=None",
+      "description": "Which MySQL, MariaDB and SQLite columns are Guid: manual (default: uuid, plus the --guid columns),\nauto (every uuid, char(36) and binary(16)) or never (uuid and char(36) as string);\non SQLite also the GUID and UNIQUEIDENTIFIER types, while binary(16) and BLOB(16)\nstay bytes, since Microsoft.Data.Sqlite writes GUIDs as text;\non PostgreSQL uuid and on SQL Server uniqueidentifier are always Guid, so auto and manual are the same and never is refused.\nbinary(16) as Guid needs the GuidFormat of the connection that matches the stored bytes\n(e.g. GuidFormat=Binary16); char(36) holding text other than GUIDs needs GuidFormat=None",
       "arguments": [
         {
           "name": "POLICY",
@@ -632,6 +702,76 @@
       ]
     },
     {
+      "name": "--exclude-column",
+      "recursive": false,
+      "hidden": false,
+      "description": "A column left out of the generated code (e.g. of a type without a .NET one);\nit must accept NULL or have a default, and not belong to a key; repeatable",
+      "arguments": [
+        {
+          "name": "SCHEMATABLECOLUMN",
+          "required": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--concurrency-column",
+      "recursive": false,
+      "hidden": false,
+      "description": "A column that changes at every update, so that updating or deleting a row changed\nby someone else after it was read fails: a required integer, incremented by the crudder, or an\nON UPDATE CURRENT_TIMESTAMP; the name alone means every table that has it; repeatable.\nA SQL Server rowversion is used without asking",
+      "arguments": [
+        {
+          "name": "SCHEMATABLECOLUMN",
+          "required": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--view",
+      "recursive": false,
+      "hidden": false,
+      "description": "A view to generate, only for reading, or * for all of them; repeatable",
+      "arguments": [
+        {
+          "name": "NAME",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--json-column",
+      "recursive": false,
+      "hidden": false,
+      "description": "A column with JSON text read and written as an object of a type of yours,\nwith its namespace (e.g. users.address=Shop.Models.Address); repeatable",
+      "arguments": [
+        {
+          "name": "SCHEMATABLECOLUMNTYPE",
+          "required": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--check",
+      "recursive": false,
+      "hidden": false,
+      "description": "Writes nothing and exits with 1 when the code does not match the database, e.g. in a CI"
+    },
+    {
       "name": "--custom-relations",
       "recursive": false,
       "hidden": false,
@@ -689,7 +829,7 @@
       "name": "--schema",
       "recursive": false,
       "hidden": false,
-      "description": "The schema the scripts run in (the database on MySQL and MariaDB); by default the one of the connection",
+      "description": "The schema the scripts run in (the database on MySQL and MariaDB); by default the one of the connection;\nrefused on SQLite and SQL Server",
       "arguments": [
         {
           "name": "SCHEMA",

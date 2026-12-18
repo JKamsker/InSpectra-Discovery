@@ -2,13 +2,13 @@
   "opencli": "0.1-draft",
   "info": {
     "title": "judy: search relevance judgements, metrics and LLM judging",
-    "version": "0.15.0",
+    "version": "0.18.0",
     "description": "Run judged queries against a search target, score them (nDCG, MRR, ERR, Success@k), compare a baseline with a candidate, and label unjudged results with an LLM."
   },
   "x-inspectra": {
     "artifactSource": "crawled-from-help",
     "generator": "InSpectra.Gen",
-    "helpDocumentCount": 19,
+    "helpDocumentCount": 21,
     "cliParsedTitle": "judy"
   },
   "commands": [
@@ -1121,6 +1121,38 @@
               }
             }
           ]
+        },
+        {
+          "name": "--backend",
+          "recursive": false,
+          "hidden": false,
+          "description": "The search engine: elasticsearch (the default) or turbopuffer. For turbopuffer the index is the namespace, the mapping file is a saved GET /v1/namespaces/NAME/metadata response, and the starter has a BM25 target. [default: elasticsearch]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--region",
+          "recursive": false,
+          "hidden": false,
+          "description": "For turbopuffer: the region, as env:NAME or a literal such as gcp-us-central1. Defaults to env:TURBOPUFFER_REGION. --url replaces the host, and --api-key defaults to env:TURBOPUFFER_API_KEY. [default: null]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
         }
       ],
       "arguments": [
@@ -1571,6 +1603,82 @@
             "maximum": 1
           },
           "description": "The judgement set."
+        }
+      ]
+    },
+    {
+      "name": "recall",
+      "hidden": false,
+      "description": "Measure how closely a target's approximate vector search matches\nexact search (recall). It samples vectors stored in the index, so\nit describes the index and not the queries of a judgement set.\nToday it works on tpuf targets whose namespace has a vector\nattribute.",
+      "options": [
+        {
+          "name": "--help",
+          "recursive": false,
+          "hidden": false,
+          "description": "Show help.",
+          "aliases": [
+            "-h"
+          ]
+        },
+        {
+          "name": "--config",
+          "recursive": false,
+          "hidden": false,
+          "description": "The configuration file. Defaults to judy.yaml in the current folder. [default: null]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--searches",
+          "recursive": false,
+          "hidden": false,
+          "description": "How many stored vectors to search with. [default: 25]",
+          "arguments": [
+            {
+              "name": "INT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--top-k",
+          "recursive": false,
+          "hidden": false,
+          "description": "How many neighbours each search asks for. [default: 10]",
+          "arguments": [
+            {
+              "name": "INT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        }
+      ],
+      "arguments": [
+        {
+          "name": "TARGET",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          },
+          "description": "The target to measure."
         }
       ]
     },
@@ -2652,6 +2760,234 @@
       "name": "version",
       "hidden": false,
       "description": "Print the version of judy."
+    },
+    {
+      "name": "why",
+      "hidden": false,
+      "description": "Say why a document is not the top result for a query, or does not\nappear at all. It runs the one query, takes the query of the\nrequest the target sent, and calls Elasticsearch _explain for the\ndocument and for the result above it. It prints both trees and the\nclauses that score them differently. A model reads them only with\n--llm. Works on dsl and builder targets.",
+      "options": [
+        {
+          "name": "--help",
+          "recursive": false,
+          "hidden": false,
+          "description": "Show help.",
+          "aliases": [
+            "-h"
+          ]
+        },
+        {
+          "name": "--target",
+          "recursive": false,
+          "hidden": false,
+          "description": "The target to run: a dsl or builder target.",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--query",
+          "recursive": false,
+          "hidden": false,
+          "description": "The id of the judged query to look at.",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--doc",
+          "recursive": false,
+          "hidden": false,
+          "description": "The document that ranks too low or is missing. Defaults to the best-judged relevant document that is not the top result. [default: null]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--against",
+          "recursive": false,
+          "hidden": false,
+          "description": "The document to compare it with. Defaults to the top result. [default: null]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--depth",
+          "recursive": false,
+          "hidden": false,
+          "description": "Print each explanation only down to this level. The root is level 0. Without it, every level prints. [default: default]",
+          "arguments": [
+            {
+              "name": "VALUE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--collapse",
+          "recursive": false,
+          "hidden": false,
+          "description": "Show the boost, idf and tf of each BM25 term score on one line instead of as a subtree."
+        },
+        {
+          "name": "--llm",
+          "recursive": false,
+          "hidden": false,
+          "description": "Have a model read the explanations and propose a change. Sends the request, both explanations and the index summary to it. Writes {set}.{target}.why.md."
+        },
+        {
+          "name": "--no-index-info",
+          "recursive": false,
+          "hidden": false,
+          "description": "With --llm, do not send the index mapping and settings.",
+          "arguments": [
+            {
+              "name": "NO_INDEX_INFO",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--provider",
+          "recursive": false,
+          "hidden": false,
+          "description": "anthropic, openai or eis, overriding the configuration. [default: null]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--model",
+          "recursive": false,
+          "hidden": false,
+          "description": "The model, overriding the configuration. [default: null]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--config",
+          "recursive": false,
+          "hidden": false,
+          "description": "The configuration file. Defaults to judy.yaml in the current folder. [default: null]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--output",
+          "recursive": false,
+          "hidden": false,
+          "description": "The folder for the model's answer. Defaults to the set's folder. [default: null]",
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--dry-run",
+          "recursive": false,
+          "hidden": false,
+          "description": "With --llm, say what would be sent, and send nothing."
+        },
+        {
+          "name": "--no-analyze",
+          "recursive": false,
+          "hidden": false,
+          "description": "Skip the evidence calls _analyze, _termvectors and _validate/query. Query rules and synonym sets are still checked when the request or index names them."
+        },
+        {
+          "name": "--max-fields",
+          "recursive": false,
+          "hidden": false,
+          "description": "The most fields to run _analyze on. [default: 4]",
+          "arguments": [
+            {
+              "name": "INT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        }
+      ],
+      "arguments": [
+        {
+          "name": "SET",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          },
+          "description": "The judgement set."
+        }
+      ]
     }
   ],
   "options": [
