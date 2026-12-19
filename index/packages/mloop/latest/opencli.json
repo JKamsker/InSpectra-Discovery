@@ -2,7 +2,7 @@
   "opencli": "0.1-draft",
   "info": {
     "title": "mloop",
-    "version": "0.55.1",
+    "version": "0.59.0",
     "description": "MLoop - A modern CLI tool for ML.NET with filesystem-based MLOps"
   },
   "x-inspectra": {
@@ -154,7 +154,7 @@
     },
     {
       "name": "train",
-      "description": "Train a model using AutoML",
+      "description": "Train a model by searching ML.NET trainers in a time budget",
       "options": [
         {
           "name": "--name",
@@ -271,7 +271,7 @@
           "name": "--metric",
           "recursive": false,
           "hidden": false,
-          "description": "Optimization metric (accuracy, auc, f1, r_squared, etc.). Default auto: AUC for binary, log-loss for multiclass classification, the task's primary metric otherwise",
+          "description": "Optimization metric (accuracy, auc, f1, r_squared, etc.). Default auto: AUC for binary classification (searched, recorded and judged for promotion), log-loss search judged on macro accuracy for multiclass, the task's primary metric otherwise",
           "arguments": [
             {
               "name": "METRIC",
@@ -546,7 +546,7 @@
           "name": "--encoder",
           "recursive": false,
           "hidden": false,
-          "description": "Image encoder an image-anomaly model embeds its images with (an installed encoder's id; default: the only one installed)",
+          "description": "Image encoder a picture model reads its images through (an installed encoder's id). image-anomaly: default the only one installed. image-classification: a linear head on the encoder's vectors, no TensorFlow (default: TensorFlow transfer learning)",
           "arguments": [
             {
               "name": "ENCODER",
@@ -590,6 +590,23 @@
                 "maximum": 1
               },
               "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--input-contract",
+          "recursive": false,
+          "hidden": false,
+          "description": "Your name for how the training rows were prepared (e.g. the version of your own preprocessing), kept with the experiment. 'mloop predict --input-contract' and POST /predict refuse rows prepared under another one, and warn when only one side names it",
+          "arguments": [
+            {
+              "name": "INPUT_CONTRACT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
             }
           ]
         },
@@ -913,6 +930,23 @@
           ]
         },
         {
+          "name": "--input-contract",
+          "recursive": false,
+          "hidden": false,
+          "description": "How the rows were prepared, by the name given to 'mloop train --input-contract'. Refused when the model was trained under another one; answered with a warning when only one of the two names a contract",
+          "arguments": [
+            {
+              "name": "INPUT_CONTRACT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
           "name": "--records",
           "recursive": false,
           "hidden": false,
@@ -945,7 +979,7 @@
     },
     {
       "name": "preprocess",
-      "description": "Run preprocessing on data: executes the IPreprocessingScript files in .mloop/scripts/preprocess/ (alphabetical, chained).",
+      "description": "Run your own C# preprocessing scripts. They live in .mloop/scripts/preprocess/, implement IPreprocessingScript and run in name order, each on the last one's output; for built-in steps without code, use prep.",
       "options": [
         {
           "name": "--output",
@@ -2332,7 +2366,7 @@
     },
     {
       "name": "threshold",
-      "description": "Choose a binary classifier's decision threshold for a target precision, or show or remove it",
+      "description": "Set a binary classifier's decision threshold for a precision. Also shows or removes it.",
       "options": [
         {
           "name": "--name",
@@ -2506,7 +2540,7 @@
     },
     {
       "name": "calibrate",
-      "description": "Fit a classifier's probability calibration on labeled rows without retraining, or show or remove it",
+      "description": "Calibrate a classifier's probabilities without retraining. Fits on labeled rows; also shows or removes the calibration.",
       "options": [
         {
           "name": "--name",
@@ -2836,7 +2870,7 @@
               "name": "--data",
               "recursive": false,
               "hidden": false,
-              "description": "A data file with the model's input columns, read for the input schema (default: the experiment's training file)",
+              "description": "A data file with the model's input columns, read for the input schema (default: the experiment's training file); for an image model, a folder of pictures for --verify (default: the folder it trained on)",
               "arguments": [
                 {
                   "name": "DATA",
@@ -2890,7 +2924,7 @@
               "name": "--verify",
               "recursive": false,
               "hidden": false,
-              "description": "Run the graph in ONNX Runtime on up to 1000 rows of the data and compare it with the model — and the manifest's decision rule (calibration, threshold) with mloop predict's answer; a graph that disagrees is not kept (needs: mloop runtime install onnxruntime) [default: False]",
+              "description": "Run the graph in ONNX Runtime on up to 1000 rows of the data and compare it with the model (an image model: up to 256 pictures of the folder, read through its encoder) — and the manifest's decision rule (calibration, threshold) with mloop predict's answer; a graph that disagrees is not kept (needs: mloop runtime install onnxruntime) [default: False]",
               "arguments": [
                 {
                   "name": "VERIFY",
@@ -4222,7 +4256,7 @@
     },
     {
       "name": "prep",
-      "description": "Data preprocessing tools (powered by FilePrepper)",
+      "description": "Built-in data preparation, declared in mloop.yaml. Steps such as filling gaps or scaling, with no code; to run your own C# scripts, use preprocess.",
       "commands": [
         {
           "name": "run",
@@ -4668,7 +4702,7 @@
     },
     {
       "name": "encoder",
-      "description": "Manage the pretrained image and text encoders that mloop embed and encoder-read text columns run",
+      "description": "Manage pretrained image and text encoders. They run for mloop embed and for text columns read through an encoder.",
       "commands": [
         {
           "name": "list",
@@ -4913,6 +4947,23 @@
           "arguments": [
             {
               "name": "CHECK",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--json",
+          "recursive": false,
+          "hidden": false,
+          "description": "Emit the versions, how this copy was installed and the command that updates it as JSON to stdout. Progress and narration go to stderr. [default: False]",
+          "arguments": [
+            {
+              "name": "JSON",
               "required": false,
               "arity": {
                 "minimum": 0,

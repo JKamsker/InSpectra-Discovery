@@ -2,7 +2,7 @@
   "opencli": "0.1-draft",
   "info": {
     "title": "asdamir",
-    "version": "2.12.5",
+    "version": "2.40.0",
     "description": "Code generator and scaffolding tool for the Asdamir stack. Generates entity/DTO/repository/service/controller/test/migration sets that follow the framework's audited conventions out of the box."
   },
   "x-inspectra": {
@@ -341,6 +341,23 @@
                     "maximum": 1
                   },
                   "type": "Boolean"
+                }
+              ]
+            },
+            {
+              "name": "--vault-provider",
+              "recursive": false,
+              "hidden": false,
+              "description": "Commercial mode: the database product the AsdamirVault of your AppManagement runs on — 'sqlserver' (default) or 'oracle'. It decides the form of db/admin-onboarding/register_<app>.sql, which is run against that vault (for Oracle: asdamir db apply --provider oracle). The app's own database is not affected. [default: sqlserver]",
+              "arguments": [
+                {
+                  "name": "VAULT_PROVIDER",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
                 }
               ]
             }
@@ -1679,7 +1696,7 @@
               "name": "--path",
               "recursive": false,
               "hidden": false,
-              "description": "Directory to scan recursively. Defaults to the current working directory. [default: <path>]",
+              "description": "Directory to scan recursively. Repeatable — pass once per tree (e.g. src and tests). Defaults to the current working directory. [default: System.Collections.Generic.List`1[System.IO.DirectoryInfo]]",
               "aliases": [
                 "-p"
               ],
@@ -1689,9 +1706,9 @@
                   "required": true,
                   "arity": {
                     "minimum": 1,
-                    "maximum": 1
+                    "maximum": 100000
                   },
-                  "type": "DirectoryInfo"
+                  "type": "List`1"
                 }
               ]
             },
@@ -1762,7 +1779,7 @@
               "name": "--path",
               "recursive": false,
               "hidden": false,
-              "description": "Directory to scan recursively. Defaults to the current working directory. [default: <path>]",
+              "description": "Directory to scan recursively. Repeatable — pass once per tree (e.g. src and db). Defaults to the current working directory. [default: System.Collections.Generic.List`1[System.IO.DirectoryInfo]]",
               "aliases": [
                 "-p"
               ],
@@ -1772,9 +1789,9 @@
                   "required": true,
                   "arity": {
                     "minimum": 1,
-                    "maximum": 1
+                    "maximum": 100000
                   },
-                  "type": "DirectoryInfo"
+                  "type": "List`1"
                 }
               ]
             },
@@ -2008,7 +2025,7 @@
               "name": "--expected-digest",
               "recursive": false,
               "hidden": false,
-              "description": "The anchor — the FoldSegmentDigest recorded on the tombstone in the live ledger (64 hex characters). WITHOUT it the archive can only be shown to be internally consistent, never anchored, and the result is never VERIFIED.",
+              "description": "The anchor — the FoldSegmentDigest recorded on the tombstone in the live ledger (64 hex characters for a v1 archive, 128 for a v2 / SHA-512 one). WITHOUT it the archive can only be shown to be internally consistent, never anchored, and the result is never VERIFIED.",
               "arguments": [
                 {
                   "name": "EXPECTED_DIGEST",
@@ -2105,7 +2122,7 @@
       "commands": [
         {
           "name": "apply",
-          "description": "Create the database (optional) and apply *.sql migrations once each (journaled) against SQL Server.",
+          "description": "Create the database (optional, SQL Server) and apply *.sql migrations once each (journaled) against SQL Server or Oracle (--provider oracle).",
           "options": [
             {
               "name": "--connection",
@@ -2241,6 +2258,23 @@
                     "maximum": 1
                   },
                   "type": "Boolean"
+                }
+              ]
+            },
+            {
+              "name": "--provider",
+              "recursive": false,
+              "hidden": false,
+              "description": "The database the migrations are for: sqlserver (default) or oracle. Oracle takes a full --connection (User Id=…;Password=…;Data Source=//host:1521/service) or the ConnectionStrings__Default environment variable; --server/--database/--user/--password and --create-database are SQL Server's. [default: sqlserver]",
+              "arguments": [
+                {
+                  "name": "PROVIDER",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
                 }
               ]
             }
@@ -2571,7 +2605,7 @@
         },
         {
           "name": "doctor",
-          "description": "Read-only: compare an app generated by an earlier tool with what this tool generates today, and list what it is missing — framework-owned files, wiring calls in Program.cs, routes the UI calls and the API does not serve, browser helpers, package pins. Exit 0 = nothing missing, 1 = something is, 64 = usage.",
+          "description": "Read-only: compare an app generated by an earlier tool with what this tool generates today, and list what it is missing — framework-owned files, wiring calls in Program.cs, values the template marks as required, routes the UI calls and the API does not serve, browser helpers, package pins — and the Program.cs lines it does not check. Exit 0 = nothing missing, 1 = something is, 64 = usage.",
           "options": [
             {
               "name": "--path",
@@ -2650,11 +2684,11 @@
     },
     {
       "name": "secrets",
-      "description": "Secret tooling: re-encrypt stored secrets on Security:EncryptionKey rotation, encrypt secret settings still stored as plaintext, produce an encrypted value, generate a JWT signing key pair, or check that every Gateway trusts a new signing key.",
+      "description": "Secret tooling: re-encrypt stored secrets on Security:EncryptionKey rotation, encrypt secret settings still stored as plaintext, rewrite values still in the legacy v1 (AES-CBC) form, produce an encrypted value, generate a JWT signing key pair, or check that every Gateway trusts a new signing key.",
       "commands": [
         {
           "name": "rotate-key",
-          "description": "Re-encrypt every at-rest secret in AsdamirVault from the OLD key to the NEW key (Apps.EncryptedClientSecret + AppConfigurations where IsEncrypted=1). Dry-run unless --apply.",
+          "description": "Re-encrypt every at-rest secret in AsdamirVault from the OLD key to the NEW key (Apps.EncryptedClientSecret, AppConfigurations where IsEncrypted=1, and queued secret pushes in FailedSyncOps). Dry-run unless --apply; refuses, naming every row, if any value opens under neither key.",
           "options": [
             {
               "name": "--connection",
@@ -2840,6 +2874,23 @@
                   "type": "Boolean"
                 }
               ]
+            },
+            {
+              "name": "--kdf",
+              "recursive": false,
+              "hidden": false,
+              "description": "Key derivation for the values this writes: sha256 (any Core can read it) or sha512 (Core 2.10.0+). Reading accepts both. [default: sha256]",
+              "arguments": [
+                {
+                  "name": "KDF",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
             }
           ]
         },
@@ -2892,6 +2943,23 @@
               "arguments": [
                 {
                   "name": "SALT",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--kdf",
+              "recursive": false,
+              "hidden": false,
+              "description": "Key derivation for the values this writes: sha256 (any Core can read it) or sha512 (Core 2.10.0+). Reading accepts both. [default: sha256]",
+              "arguments": [
+                {
+                  "name": "KDF",
                   "required": true,
                   "arity": {
                     "minimum": 1,
@@ -3055,6 +3123,197 @@
                     "maximum": 1
                   },
                   "type": "Boolean"
+                }
+              ]
+            },
+            {
+              "name": "--kdf",
+              "recursive": false,
+              "hidden": false,
+              "description": "Key derivation for the values this writes: sha256 (any Core can read it) or sha512 (Core 2.10.0+). Reading accepts both. [default: sha256]",
+              "arguments": [
+                {
+                  "name": "KDF",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "upgrade-legacy",
+          "description": "List the at-rest secrets in AsdamirVault still in the legacy v1 form (AES-CBC, no integrity check) — Apps.EncryptedClientSecret and AppConfigurations secrets — and, with --apply, rewrite them in the current v2 form (AES-256-GCM). Exit 0 = none remain. Values are never printed.",
+          "options": [
+            {
+              "name": "--connection",
+              "recursive": false,
+              "hidden": false,
+              "description": "Full ADO.NET connection string to AsdamirVault. Wins over --server/--database/--user/--password. Default: the $ASDAMIR_VAULT_CONNECTION environment variable (keeps the password off the command line). [default: ]",
+              "aliases": [
+                "-c"
+              ],
+              "arguments": [
+                {
+                  "name": "CONNECTION",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--server",
+              "recursive": false,
+              "hidden": false,
+              "description": "SQL Server instance (when --connection is omitted). [default: localhost]",
+              "aliases": [
+                "-S"
+              ],
+              "arguments": [
+                {
+                  "name": "SERVER",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--database",
+              "recursive": false,
+              "hidden": false,
+              "description": "Database name. Default: the one named in --connection, or AsdamirVault with --server. [default: ]",
+              "aliases": [
+                "-d"
+              ],
+              "arguments": [
+                {
+                  "name": "DATABASE",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--user",
+              "recursive": false,
+              "hidden": false,
+              "description": "SQL login (SQL auth). Omit for Windows integrated auth. [default: ]",
+              "aliases": [
+                "-U"
+              ],
+              "arguments": [
+                {
+                  "name": "USER",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--password",
+              "recursive": false,
+              "hidden": false,
+              "description": "Password for --user. [default: ]",
+              "aliases": [
+                "-P"
+              ],
+              "arguments": [
+                {
+                  "name": "PASSWORD",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--key",
+              "recursive": false,
+              "hidden": false,
+              "description": "The deployment's Security:EncryptionKey (≥32 chars). Default: $ASDAMIR_ENCRYPTION_KEY. [default: ]",
+              "arguments": [
+                {
+                  "name": "KEY",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--salt",
+              "recursive": false,
+              "hidden": false,
+              "description": "Encryption salt (if you use Security:EncryptionSalt). Default: $ASDAMIR_ENCRYPTION_SALT. [default: ]",
+              "arguments": [
+                {
+                  "name": "SALT",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--apply",
+              "recursive": false,
+              "hidden": false,
+              "description": "Rewrite the legacy values. Without it, lists them and exits 1 if any remain. [default: False]",
+              "arguments": [
+                {
+                  "name": "APPLY",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
+            },
+            {
+              "name": "--kdf",
+              "recursive": false,
+              "hidden": false,
+              "description": "sha256: legacy = the v1 (AES-CBC) form. sha512: ALSO the v2 values still under the PBKDF2-SHA256 key — rewritten under the SHA-512 one (every reader must run Core 2.10.0+). [default: sha256]",
+              "arguments": [
+                {
+                  "name": "KDF",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
                 }
               ]
             }
