@@ -1,6 +1,6 @@
 # Fully Indexed Package Documentation Report
 
-Generated: 2026-08-08 02:07:21+00:00
+Generated: 2026-12-20 05:03:51+00:00
 
 Scope: latest package entries with status ok, whose OpenCLI classification is json-ready or json-ready-with-nonzero-exit, and whose resolved OpenCLI provenance is tool-output.
 
@@ -8,17 +8,16 @@ Completeness rule: visible commands, options, and arguments must all have non-em
 
 Hidden commands, options, and arguments are excluded from the score.
 
-Packages in scope: 9
+Packages in scope: 8
 
 Fully documented: 3
 
-Incomplete: 6
+Incomplete: 5
 
 | Package | Version | Status | XML | Cmd Docs | Opt Docs | Arg Docs | Leaf Examples | Overall |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [DiffLog](#pkg-difflog) | 0.0.2 | ok | requires-configuration | 3/3 | 24/24 | 0/0 | 2/3 | FAIL |
 | [DotCraft](#pkg-dotcraft) | 1.0.3 | ok | xml-ready | 2/2 | 7/7 | 0/0 | 0/1 | FAIL |
-| [jwmv](#pkg-jwmv) | 1.0.0 | ok | xml-ready | 16/16 | 0/18 | 0/7 | 16/16 | FAIL |
 | [Nodsoft.MoltenObsidian.Tool](#pkg-nodsoft-moltenobsidian-tool) | 1.0.38 | ok | xml-ready | 2/4 | 12/12 | 1/1 | 0/2 | FAIL |
 | [PptMcp.CLI](#pkg-pptmcp-cli) | 1.0.3 | ok | xml-ready | 48/48 | 350/350 | 35/35 | 0/45 | FAIL |
 | [TerevintoSoftware.StaticSiteGenerator](#pkg-terevintosoftware-staticsitegenerator) | 10.0.1 | ok | requires-configuration | 1/1 | 9/9 | 1/1 | 0/1 | FAIL |
@@ -61,23 +60,6 @@ Incomplete: 6
 - Missing option descriptions: None
 - Missing argument descriptions: None
 - Missing leaf command examples: new solution
-
-<a id="pkg-jwmv"></a>
-### jwmv
-
-- Version: `1.0.0`
-- Package status: `ok`
-- OpenCLI classification: `json-ready`
-- XMLDoc classification: `xml-ready`
-- Command documentation: `16/16`
-- Option documentation: `0/18`
-- Argument documentation: `0/7`
-- Leaf command examples: `16/16`
-- Overall: `FAIL`
-- Missing command descriptions: None
-- Missing option descriptions: env --cwd, env --init, env --shell, flush --archives, flush --catalog, flush --temp, install --default, install --refresh, integrate --profile, integrate --shell, list --refresh, selfupdate --check, selfupdate --force, selfupdate --repository, selfupdate --restart, selfupdate --tag, selfupdate --yes, use --shell
-- Missing argument descriptions: default <identifier>, home <identifier>, install <identifier>, list <filter>, uninstall <identifier>, upgrade <identifier>, use <identifier>
-- Missing leaf command examples: None
 
 <a id="pkg-nodsoft-moltenobsidian-tool"></a>
 ### Nodsoft.MoltenObsidian.Tool

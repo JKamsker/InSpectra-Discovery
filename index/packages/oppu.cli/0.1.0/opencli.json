@@ -1,0 +1,750 @@
+{
+  "opencli": "0.1-draft",
+  "info": {
+    "title": "oppu 0.1.0 - Dataverse snapshots for OppuXrm tests",
+    "version": "0.1.0",
+    "description": "oppu: capture masked Dataverse data, metadata and plugin registrations for OppuXrm tests; scan, mask, diff and replay."
+  },
+  "x-inspectra": {
+    "artifactSource": "crawled-from-help",
+    "generator": "InSpectra.Gen",
+    "helpDocumentCount": 6
+  },
+  "commands": [
+    {
+      "name": "capture",
+      "hidden": false,
+      "description": "Capture data (masked), metadata, plugin registrations and/or forms, web resources and processes from a Dataverse environment into a snapshot folder.",
+      "options": [
+        {
+          "name": "--env",
+          "recursive": false,
+          "hidden": false,
+          "description": "Environment URL, e.g. https://contoso-dev.crm.dynamics.com. Recorded in the files.",
+          "arguments": [
+            {
+              "name": "URL",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--connection-string",
+          "recursive": false,
+          "hidden": false,
+          "description": "Dataverse connection string (else OPPU_CONNECTION). Never written anywhere.",
+          "arguments": [
+            {
+              "name": "CS",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--username",
+          "recursive": false,
+          "hidden": false,
+          "description": "Login hint for interactive sign-in (else OPPU_USERNAME).",
+          "arguments": [
+            {
+              "name": "UPN",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--out",
+          "recursive": false,
+          "hidden": false,
+          "description": "Snapshot folder to write (required).",
+          "arguments": [
+            {
+              "name": "DIR",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--fetch",
+          "recursive": false,
+          "hidden": false,
+          "description": "Data: FetchXML file selecting the root records.",
+          "arguments": [
+            {
+              "name": "FILE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--depth",
+          "recursive": false,
+          "hidden": false,
+          "description": "Data: lookup hops to follow from the root records, 0-10 (default 1).",
+          "arguments": [
+            {
+              "name": "N",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--nn",
+          "recursive": false,
+          "hidden": false,
+          "description": "Data: also follow N:N relationships and capture their intersect rows."
+        },
+        {
+          "name": "--include",
+          "recursive": false,
+          "hidden": false,
+          "description": "Data: only follow lookups into these tables (the root table is always captured).",
+          "arguments": [
+            {
+              "name": "T1T2",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--exclude",
+          "recursive": false,
+          "hidden": false,
+          "description": "Data: never follow lookups into these tables (they stay references).",
+          "arguments": [
+            {
+              "name": "T1T2",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--max-records",
+          "recursive": false,
+          "hidden": false,
+          "description": "Data: stop with an error above this many records (default 5000).",
+          "arguments": [
+            {
+              "name": "N",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--keep-ids",
+          "recursive": false,
+          "hidden": false,
+          "description": "Data: write each record's source id as @id as well as its @alias.",
+          "arguments": [
+            {
+              "name": "KEEP_IDS",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--mask",
+          "recursive": false,
+          "hidden": false,
+          "description": "Data: mask profile: 'default' (built-in) or a profile file.",
+          "arguments": [
+            {
+              "name": "MASK",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--no-mask",
+          "recursive": false,
+          "hidden": false,
+          "description": "Data: write unmasked (only for data without personal information)."
+        },
+        {
+          "name": "--restart",
+          "recursive": false,
+          "hidden": false,
+          "description": "Data: discard a checkpoint of an interrupted capture and start over."
+        },
+        {
+          "name": "--metadata",
+          "recursive": false,
+          "hidden": false,
+          "description": "Write metadata.json: the captured tables plus --tables / --solution."
+        },
+        {
+          "name": "--solution",
+          "recursive": false,
+          "hidden": false,
+          "description": "Metadata, forms and processes: the tables of this solution.",
+          "arguments": [
+            {
+              "name": "UNIQUENAME",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--tables",
+          "recursive": false,
+          "hidden": false,
+          "description": "Metadata, forms and processes: these tables.",
+          "arguments": [
+            {
+              "name": "T1T2",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--registrations",
+          "recursive": false,
+          "hidden": false,
+          "description": "Write registrations.json: plugin steps of --assembly."
+        },
+        {
+          "name": "--assembly",
+          "recursive": false,
+          "hidden": false,
+          "description": "Registrations: plugin assembly name(s), without .dll.",
+          "arguments": [
+            {
+              "name": "NAMENAME",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--secure-config",
+          "recursive": false,
+          "hidden": false,
+          "description": "Registrations: also read and write secure step configuration (often secret).",
+          "arguments": [
+            {
+              "name": "SECURE_CONFIG",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--forms",
+          "recursive": false,
+          "hidden": false,
+          "description": "Write forms/: the main, quick create and quick view forms of --tables / --solution, and views/: the lookup, quick find and public views their lookups use."
+        },
+        {
+          "name": "--webresources",
+          "recursive": false,
+          "hidden": false,
+          "description": "Write webresources/: the libraries and web resource pages the captured forms use."
+        },
+        {
+          "name": "--webresource-filter",
+          "recursive": false,
+          "hidden": false,
+          "description": "Web resources: also every web resource whose name starts with one of these.",
+          "arguments": [
+            {
+              "name": "PREFIXPREFIX",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--processes",
+          "recursive": false,
+          "hidden": false,
+          "description": "Write processes/: the activated business process flows of --tables / --solution."
+        },
+        {
+          "name": "--help",
+          "recursive": false,
+          "hidden": false,
+          "description": "Show this help.\nGive at least one of --fetch (data), --metadata, --registrations, --forms, --webresources and --processes.\nSign-in (first match wins):\n1. --connection-string, else OPPU_CONNECTION (Dataverse connection string).\n2. OPPU_CLIENT_ID + OPPU_CLIENT_SECRET (+ OPPU_TENANT_ID) with --env: app registration (CI).\n3. Interactive OAuth with --env: browser sign-in with Microsoft's development sample app id; tokens are cached in\nyour user profile (%LOCALAPPDATA%\\oppu). For production create your own app registration.\nCredentials are never written to snapshots, checkpoints or output; files record only the environment URL.\nData: the root records, then lookups breadth-first up to --depth (batched, 50 ids per query), and with --nn the N:N\nrelated records and intersect rows. systemuser, businessunit, team, organization and transactioncurrency are\nreferenced, never read. Read-only system columns (createdon/by, modifiedon/by, versionnumber, owning*,\noverriddencreatedon, importsequencenumber, timezone columns, exchangerate, *_base, composites, entity image columns),\ncolumns valid for neither create nor update, and formatted values are left out. Lookups between captured records are\nwritten as \"@table:alias\". Masking uses the salt from OPPU_MASK_SALT, else .oppu/mask.salt (created when missing).\nAn interrupted capture resumes from the checkpoint in the output folder when run again with the same options.\nMetadata: table, column and relationship metadata and the global option sets used, as metadata.json. With a data\ncapture the captured tables are included and the metadata also drives masking (e-mail/phone columns) and filtering.\nRegistrations: pluginassembly, plugintype, sdkmessageprocessingstep, sdkmessage, sdkmessagefilter and\nsdkmessageprocessingstepimage, as registrations.json sorted by stage, rank and name. Secure configuration is written\nonly with --secure-config; without the privilege to read it the steps are flagged, never failed.\nForms, web resources and processes (for @oppuxrm/form's FormHost.load): active systemform rows of the tables as\nforms/<table>/<form>.xml (indented) plus forms/index.json; the form libraries and web resource controls' pages of\nthose forms (and --webresource-filter matches) as the original files under webresources/<unique name>, plus\nwebresources/index.json; activated business process flows (workflow category 4, processstage) as\nprocesses/<name>.json. snapshot.json records the file counts. Check web resources with 'oppu scan' before committing."
+        }
+      ]
+    },
+    {
+      "name": "diff",
+      "hidden": false,
+      "description": "Compare the metadata of two snapshots, or of a snapshot and a live environment; exit 1 when they differ.",
+      "options": [
+        {
+          "name": "--env",
+          "recursive": false,
+          "hidden": false,
+          "description": "Compare against this environment's live metadata (the tables of <a>).",
+          "arguments": [
+            {
+              "name": "URL",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--connection-string",
+          "recursive": false,
+          "hidden": false,
+          "description": "Dataverse connection string for --env (else OPPU_CONNECTION).",
+          "arguments": [
+            {
+              "name": "CS",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--username",
+          "recursive": false,
+          "hidden": false,
+          "description": "Login hint for interactive sign-in.",
+          "arguments": [
+            {
+              "name": "UPN",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--help",
+          "recursive": false,
+          "hidden": false,
+          "description": "Show this help.\n<a> and <b> are snapshot folders with metadata.json, or metadata.json files. Reported: tables and columns added or\nremoved, column type and max-length changes, option values added or removed, and required-level changes.\nLines start with + (added in b), - (removed in b) or ~ (changed). Exit 0: no differences; 1: differences or an error."
+        }
+      ],
+      "arguments": [
+        {
+          "name": "B",
+          "required": false,
+          "hidden": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          },
+          "description": "The snapshot or metadata.json to compare with."
+        }
+      ]
+    },
+    {
+      "name": "mask",
+      "hidden": false,
+      "description": "Mask an existing snapshot in place or into a new folder, and record the profile in snapshot.json.",
+      "options": [
+        {
+          "name": "--profile",
+          "recursive": false,
+          "hidden": false,
+          "description": "Mask profile: 'default' (built-in) or a profile file (required).",
+          "arguments": [
+            {
+              "name": "PROFILE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--out",
+          "recursive": false,
+          "hidden": false,
+          "description": "Write the masked snapshot here instead of replacing the input.",
+          "arguments": [
+            {
+              "name": "DIR",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--help",
+          "recursive": false,
+          "hidden": false,
+          "description": "Show this help.\nThe snapshot's metadata.json, when present, extends the default profile (e-mail and phone columns) and gives\nprimary names for aliases. Aliases are re-derived from the masked values (lookups are rewritten), so names from an\nunmasked capture do not survive in aliases. Uses the salt from OPPU_MASK_SALT, else .oppu/mask.salt."
+        }
+      ],
+      "arguments": [
+        {
+          "name": "SNAPSHOT",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          },
+          "description": "The snapshot folder to mask."
+        }
+      ]
+    },
+    {
+      "name": "replay",
+      "hidden": false,
+      "description": "Turn a production plugin failure (trace log or profiler file) into a replay folder and a regression test.",
+      "options": [
+        {
+          "name": "--trace-log",
+          "recursive": false,
+          "hidden": false,
+          "description": "Source: the plugintracelog id of the failed execution (needs --env).",
+          "arguments": [
+            {
+              "name": "ID",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--profile",
+          "recursive": false,
+          "hidden": false,
+          "description": "Source: a Plug-in Profiler XML file (best effort; see below).",
+          "arguments": [
+            {
+              "name": "FILE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--env",
+          "recursive": false,
+          "hidden": false,
+          "description": "Environment URL, e.g. https://contoso.crm.dynamics.com. Recorded in the files.",
+          "arguments": [
+            {
+              "name": "URL",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--connection-string",
+          "recursive": false,
+          "hidden": false,
+          "description": "Dataverse connection string (else OPPU_CONNECTION). Never written anywhere.",
+          "arguments": [
+            {
+              "name": "CS",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--username",
+          "recursive": false,
+          "hidden": false,
+          "description": "Login hint for interactive sign-in (else OPPU_USERNAME).",
+          "arguments": [
+            {
+              "name": "UPN",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--out",
+          "recursive": false,
+          "hidden": false,
+          "description": "Replay folder to write (required), e.g. replay/case-123.",
+          "arguments": [
+            {
+              "name": "DIR",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--id",
+          "recursive": false,
+          "hidden": false,
+          "description": "The primary record id (trace logs do not record it). Its record graph is captured.",
+          "arguments": [
+            {
+              "name": "GUID",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--depth",
+          "recursive": false,
+          "hidden": false,
+          "description": "Lookup hops to capture from the primary record, 0-10 (default 1).",
+          "arguments": [
+            {
+              "name": "N",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--max-records",
+          "recursive": false,
+          "hidden": false,
+          "description": "Stop with an error above this many records (default 5000).",
+          "arguments": [
+            {
+              "name": "N",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--mask",
+          "recursive": false,
+          "hidden": false,
+          "description": "Mask profile: 'default' (built-in) or a profile file.",
+          "arguments": [
+            {
+              "name": "MASK",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--no-mask",
+          "recursive": false,
+          "hidden": false,
+          "description": "Write unmasked (only for data without personal information)."
+        },
+        {
+          "name": "--name",
+          "recursive": false,
+          "hidden": false,
+          "description": "Case name (default: the --out folder name).",
+          "arguments": [
+            {
+              "name": "NAME",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--plugin",
+          "recursive": false,
+          "hidden": false,
+          "description": "Plugin type full name, when the source does not name it.",
+          "arguments": [
+            {
+              "name": "TYPE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--emit-test",
+          "recursive": false,
+          "hidden": false,
+          "description": "Also write an MSTest file (Replay<Name>Tests.cs) that reproduces the failure."
+        },
+        {
+          "name": "--test-out",
+          "recursive": false,
+          "hidden": false,
+          "description": "Folder of the test file (default: the parent of --out).",
+          "arguments": [
+            {
+              "name": "DIR",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--namespace",
+          "recursive": false,
+          "hidden": false,
+          "description": "Namespace of the test class (default ReplayTests).",
+          "arguments": [
+            {
+              "name": "NS",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--help",
+          "recursive": false,
+          "hidden": false,
+          "description": "Show this help.\nGive one source: --trace-log (with --env) or --profile. Masking is required (--mask or --no-mask): trace text,\nexception messages and profiles hold business data.\nTrace logs (plugintracelog) record the plug-in type, message, table, mode, depth, correlation and request ids, the\ntrace text (last 10 KB) and the exception, but not the stage, the record id, the user or the InputParameters. The\nstage, images and unsecure configuration come from the step (pluginstepid); the record id from --id. What could not\nbe recovered is listed in case.json (\"notRecovered\") and printed. Trace logs are deleted after 24 hours by default.\nProfiler files: only an execution context serialized as RemoteExecutionContext (DataContract XML, as the root or in\n<Context>, optionally base64 + gzip/deflate) is read; Microsoft does not document the file layout, so others fail.\nWith --env the record graph of the profile's primary record is captured too.\nMasking: the record graph and every entity in the case (Target, images) are masked together, so a value masks the\nsame way everywhere; captured values and e-mail addresses in the failure message and trace text are replaced by\ntheir masked values. The failure is then compared up to the first masked value. Secure configuration is never read.\nSign-in is as for 'oppu capture'; credentials are never written.\nFolder: case.json, snapshot/ (records), registrations.json (the step). Test it with\nxrm.Replay(\"replay/case-123\").ShouldReproduceOriginalFailure();"
+        }
+      ]
+    },
+    {
+      "name": "scan",
+      "hidden": false,
+      "description": "Check a snapshot for unmasked personal data (e-mail addresses, phone numbers) and secrets in web resources; exit 1 when any is found.",
+      "options": [
+        {
+          "name": "--help",
+          "recursive": false,
+          "hidden": false,
+          "description": "Show this help.\nMasked data uses example.com / example.org addresses and 555-01xx phone numbers, so a masked snapshot passes.\nCaptured web resources (webresources/) are checked for connection strings, passwords, keys, tokens and signed URLs,\nwhich fail the scan, and URLs to other hosts are listed (not failed) so environment-specific addresses are noticed.\nUse it as a pre-commit hook or CI step. Findings show only a redacted excerpt of each value."
+        }
+      ],
+      "arguments": [
+        {
+          "name": "SNAPSHOT_FOLDER",
+          "required": true,
+          "hidden": false,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          },
+          "description": "The snapshot folder (or a folder of table files)."
+        }
+      ]
+    }
+  ],
+  "options": [
+    {
+      "name": "--help",
+      "recursive": false,
+      "hidden": false,
+      "description": "Show help (also: oppu <command> --help, oppu help <command>)."
+    },
+    {
+      "name": "--version",
+      "recursive": false,
+      "hidden": false,
+      "description": "Show the version.\nExit codes: 0 success, 1 failure (scan: personal data found; diff: differences), 2 wrong command line."
+    }
+  ]
+}

@@ -1,14 +1,15 @@
 {
   "opencli": "0.1-draft",
   "info": {
-    "title": "fmstudio - toolkit for Factorio mod developers",
-    "version": "0.4.0",
-    "description": "Command-line toolkit for Factorio mod developers: validate, pack, run profiles, analyze logs, smoke-test."
+    "title": "Factorio Mod Studio CLI (fmstudio",
+    "version": "0.5.0",
+    "description": "Build and test Factorio mods from the command line or GitHub Actions. Use fmstudio to validate a mod, update its version and changelog, package a ZIP and test that exact archive in an isolated Factorio profile. Run fmstudio ui to open the local browser editor."
   },
   "x-inspectra": {
     "artifactSource": "crawled-from-help",
     "generator": "InSpectra.Gen",
-    "helpDocumentCount": 5
+    "helpDocumentCount": 5,
+    "cliParsedTitle": "fmstudio - create, validate, package and test Factorio mods"
   },
   "commands": [
     {
@@ -20,7 +21,65 @@
       "name": "factorio",
       "hidden": false,
       "description": "List the Factorio installations found and the one chosen for the project's mod  [--json]",
+      "options": [
+        {
+          "name": "--project",
+          "recursive": false,
+          "hidden": false,
+          "description": "Project folder (default: current directory)",
+          "aliases": [
+            "-p"
+          ],
+          "arguments": [
+            {
+              "name": "DIR",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--factorio",
+          "recursive": false,
+          "hidden": false,
+          "description": "Executable or install folder for run/smoke, or an installation for this UI session.\nWithout it, the installation whose version\nmatches the mod's factorio_version is chosen automatically from FACTORIO_PATH, \"factorioPath\" in\nfmstudio.json, those added in the UI and the usual folders (see `fmstudio factorio`)\nExit codes: 0 ok, 1 problems found, 2 usage or configuration error. Run returns the game's exit code.",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--game",
+          "recursive": false,
+          "hidden": false,
+          "description": "FACTORIO_USERNAME + FACTORIO_TOKEN, the one saved in the studio, or the game's own)\nfactorio remove <v>    Delete a release installed with `factorio install`   [--game]\nvalidate [mod-dir]     Check metadata, Lua references, assets and translations  [--json]",
+          "arguments": [
+            {
+              "name": "GAME",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        }
+      ],
       "commands": [
+        {
+          "name": "add",
+          "hidden": false,
+          "description": "Add a building block (armor, enemy, belt tier, assembler, car, ...) to the project mod\n[--title T] [--color #rrggbb] [--dry-run] [--json]   `add --list` shows the blocks; name: <mod>-<block>\nWrites prototypes/<name>.lua and appends to data.lua and locale/en; never overwrites"
+        },
         {
           "name": "available",
           "hidden": false,
@@ -49,7 +108,7 @@
               "name": "--factorio",
               "recursive": false,
               "hidden": false,
-              "description": "Factorio executable or install folder for run/smoke. Without it, the installation whose version\nmatches the mod's factorio_version is chosen automatically from FACTORIO_PATH, \"factorioPath\" in\nfmstudio.json, those added in the UI and the usual folders (see `fmstudio factorio`)\nExit codes: 0 ok, 1 problems found, 2 usage or configuration error.",
+              "description": "Executable or install folder for run/smoke, or an installation for this UI session.\nWithout it, the installation whose version\nmatches the mod's factorio_version is chosen automatically from FACTORIO_PATH, \"factorioPath\" in\nfmstudio.json, those added in the UI and the usual folders (see `fmstudio factorio`)\nExit codes: 0 ok, 1 problems found, 2 usage or configuration error. Run returns the game's exit code.",
               "arguments": [
                 {
                   "name": "PATH",
@@ -65,7 +124,7 @@
               "name": "--game",
               "recursive": false,
               "hidden": false,
-              "description": "FACTORIO_USERNAME + FACTORIO_TOKEN, the one saved in the studio, or the game's own)\nfactorio remove <v>    Delete a release installed with `factorio install`   [--game]\nvalidate [mod-dir]     Check info.json, changelog, thumbnail and file references",
+              "description": "FACTORIO_USERNAME + FACTORIO_TOKEN, the one saved in the studio, or the game's own)\nfactorio remove <v>    Delete a release installed with `factorio install`   [--game]\nvalidate [mod-dir]     Check metadata, Lua references, assets and translations  [--json]",
               "arguments": [
                 {
                   "name": "GAME",
@@ -104,7 +163,7 @@
             {
               "name": "init",
               "hidden": false,
-              "description": "Create fmstudio.json in the project folder"
+              "description": "Create fmstudio.json; --ci also creates .github/workflows/fmstudio.yml\nbump patch|minor|major Update info.json and changelog.txt together [--dry-run] [--json]\n[--notes TEXT] [--date YYYY-MM-DD] [--category Changes|Features|Bugfixes|Balancing|Graphics|Optimizations]"
             },
             {
               "name": "log",
@@ -134,7 +193,7 @@
             {
               "name": "smoke",
               "hidden": false,
-              "description": "Headless test: load the mods, simulate ticks, fail on log errors\n[--ticks N] [--seed N] [--timeout MINUTES] [--json]\n[--install: no matching Factorio? download the headless server first (Linux)]"
+              "description": "Headless test: load the mods, simulate ticks, fail on log errors\n[--pack: build and test the ZIP in dist/ in an isolated profile]\n[--ticks N] [--seed N] [--timeout MINUTES] [--json]\n[--install: no matching Factorio? download the headless server first (Linux)]"
             },
             {
               "name": "ui",
@@ -149,9 +208,14 @@
             {
               "name": "validate",
               "hidden": false,
-              "description": "Check info.json, changelog, thumbnail and file references"
+              "description": "Check metadata, Lua references, assets and translations  [--json]"
             }
           ]
+        },
+        {
+          "name": "init",
+          "hidden": false,
+          "description": "Create fmstudio.json; --ci also creates .github/workflows/fmstudio.yml\nbump patch|minor|major Update info.json and changelog.txt together [--dry-run] [--json]\n[--notes TEXT] [--date YYYY-MM-DD] [--category Changes|Features|Bugfixes|Balancing|Graphics|Optimizations]"
         },
         {
           "name": "install",
@@ -181,7 +245,7 @@
               "name": "--factorio",
               "recursive": false,
               "hidden": false,
-              "description": "Factorio executable or install folder for run/smoke. Without it, the installation whose version\nmatches the mod's factorio_version is chosen automatically from FACTORIO_PATH, \"factorioPath\" in\nfmstudio.json, those added in the UI and the usual folders (see `fmstudio factorio`)\nExit codes: 0 ok, 1 problems found, 2 usage or configuration error.",
+              "description": "Executable or install folder for run/smoke, or an installation for this UI session.\nWithout it, the installation whose version\nmatches the mod's factorio_version is chosen automatically from FACTORIO_PATH, \"factorioPath\" in\nfmstudio.json, those added in the UI and the usual folders (see `fmstudio factorio`)\nExit codes: 0 ok, 1 problems found, 2 usage or configuration error. Run returns the game's exit code.",
               "arguments": [
                 {
                   "name": "PATH",
@@ -197,7 +261,7 @@
               "name": "--game",
               "recursive": false,
               "hidden": false,
-              "description": "FACTORIO_USERNAME + FACTORIO_TOKEN, the one saved in the studio, or the game's own)\nfactorio remove <v>    Delete a release installed with `factorio install`   [--game]\nvalidate [mod-dir]     Check info.json, changelog, thumbnail and file references",
+              "description": "FACTORIO_USERNAME + FACTORIO_TOKEN, the one saved in the studio, or the game's own)\nfactorio remove <v>    Delete a release installed with `factorio install`   [--game]\nvalidate [mod-dir]     Check metadata, Lua references, assets and translations  [--json]",
               "arguments": [
                 {
                   "name": "GAME",
@@ -236,7 +300,7 @@
             {
               "name": "init",
               "hidden": false,
-              "description": "Create fmstudio.json in the project folder"
+              "description": "Create fmstudio.json; --ci also creates .github/workflows/fmstudio.yml\nbump patch|minor|major Update info.json and changelog.txt together [--dry-run] [--json]\n[--notes TEXT] [--date YYYY-MM-DD] [--category Changes|Features|Bugfixes|Balancing|Graphics|Optimizations]"
             },
             {
               "name": "log",
@@ -266,7 +330,7 @@
             {
               "name": "smoke",
               "hidden": false,
-              "description": "Headless test: load the mods, simulate ticks, fail on log errors\n[--ticks N] [--seed N] [--timeout MINUTES] [--json]\n[--install: no matching Factorio? download the headless server first (Linux)]"
+              "description": "Headless test: load the mods, simulate ticks, fail on log errors\n[--pack: build and test the ZIP in dist/ in an isolated profile]\n[--ticks N] [--seed N] [--timeout MINUTES] [--json]\n[--install: no matching Factorio? download the headless server first (Linux)]"
             },
             {
               "name": "ui",
@@ -281,9 +345,29 @@
             {
               "name": "validate",
               "hidden": false,
-              "description": "Check info.json, changelog, thumbnail and file references"
+              "description": "Check metadata, Lua references, assets and translations  [--json]"
             }
           ]
+        },
+        {
+          "name": "log",
+          "hidden": false,
+          "description": "Summarize errors/warnings from a Factorio log  [--json] [--verbose]"
+        },
+        {
+          "name": "new",
+          "hidden": false,
+          "description": "Create a mod from a template (empty, item-recipe, entity, runtime-script)\n[--template <id>] [--title T] [--author A] [--description D] [--factorio-version <MAJOR.MINOR, default 2.0>]\n[--content block,block: building blocks to add right away (Factorio 2.0+)]\n[--out <folder, default: the workspace>] [--json]   `new --list` shows the templates"
+        },
+        {
+          "name": "pack",
+          "hidden": false,
+          "description": "Validate and build NAME_VERSION.zip   [--out dir] [--force]"
+        },
+        {
+          "name": "prepare",
+          "hidden": false,
+          "description": "Build the isolated mods folder for a profile"
         },
         {
           "name": "remove",
@@ -313,7 +397,7 @@
               "name": "--factorio",
               "recursive": false,
               "hidden": false,
-              "description": "Factorio executable or install folder for run/smoke. Without it, the installation whose version\nmatches the mod's factorio_version is chosen automatically from FACTORIO_PATH, \"factorioPath\" in\nfmstudio.json, those added in the UI and the usual folders (see `fmstudio factorio`)\nExit codes: 0 ok, 1 problems found, 2 usage or configuration error.",
+              "description": "Executable or install folder for run/smoke, or an installation for this UI session.\nWithout it, the installation whose version\nmatches the mod's factorio_version is chosen automatically from FACTORIO_PATH, \"factorioPath\" in\nfmstudio.json, those added in the UI and the usual folders (see `fmstudio factorio`)\nExit codes: 0 ok, 1 problems found, 2 usage or configuration error. Run returns the game's exit code.",
               "arguments": [
                 {
                   "name": "PATH",
@@ -329,7 +413,7 @@
               "name": "--game",
               "recursive": false,
               "hidden": false,
-              "description": "FACTORIO_USERNAME + FACTORIO_TOKEN, the one saved in the studio, or the game's own)\nfactorio remove <v>    Delete a release installed with `factorio install`   [--game]\nvalidate [mod-dir]     Check info.json, changelog, thumbnail and file references",
+              "description": "FACTORIO_USERNAME + FACTORIO_TOKEN, the one saved in the studio, or the game's own)\nfactorio remove <v>    Delete a release installed with `factorio install`   [--game]\nvalidate [mod-dir]     Check metadata, Lua references, assets and translations  [--json]",
               "arguments": [
                 {
                   "name": "GAME",
@@ -368,7 +452,7 @@
             {
               "name": "init",
               "hidden": false,
-              "description": "Create fmstudio.json in the project folder"
+              "description": "Create fmstudio.json; --ci also creates .github/workflows/fmstudio.yml\nbump patch|minor|major Update info.json and changelog.txt together [--dry-run] [--json]\n[--notes TEXT] [--date YYYY-MM-DD] [--category Changes|Features|Bugfixes|Balancing|Graphics|Optimizations]"
             },
             {
               "name": "log",
@@ -398,7 +482,7 @@
             {
               "name": "smoke",
               "hidden": false,
-              "description": "Headless test: load the mods, simulate ticks, fail on log errors\n[--ticks N] [--seed N] [--timeout MINUTES] [--json]\n[--install: no matching Factorio? download the headless server first (Linux)]"
+              "description": "Headless test: load the mods, simulate ticks, fail on log errors\n[--pack: build and test the ZIP in dist/ in an isolated profile]\n[--ticks N] [--seed N] [--timeout MINUTES] [--json]\n[--install: no matching Factorio? download the headless server first (Linux)]"
             },
             {
               "name": "ui",
@@ -413,16 +497,41 @@
             {
               "name": "validate",
               "hidden": false,
-              "description": "Check info.json, changelog, thumbnail and file references"
+              "description": "Check metadata, Lua references, assets and translations  [--json]"
             }
           ]
+        },
+        {
+          "name": "run",
+          "hidden": false,
+          "description": "Prepare a profile and start Factorio with it\n[--try: a test map with the mod's items in the inventory (2.0+)]"
+        },
+        {
+          "name": "smoke",
+          "hidden": false,
+          "description": "Headless test: load the mods, simulate ticks, fail on log errors\n[--pack: build and test the ZIP in dist/ in an isolated profile]\n[--ticks N] [--seed N] [--timeout MINUTES] [--json]\n[--install: no matching Factorio? download the headless server first (Linux)]"
+        },
+        {
+          "name": "ui",
+          "hidden": false,
+          "description": "Open the graphical mod browser in your web browser\n[--port N] [--workspace <mods folder to edit>] [--mods <installed mods, read-only>]\n[--no-browser]"
+        },
+        {
+          "name": "update",
+          "hidden": false,
+          "description": "Install the newest version from GitHub (a copy from a release archive updates itself;\na .NET tool is told the command)   [--check: only say whether one is out] [--json]\n[--channel stable|preview: releases only (0.3.0, 0.4.0) or also the previews\nbetween them (0.3.1, 0.3.2 ...); remembered. Default: the running version's]"
+        },
+        {
+          "name": "validate",
+          "hidden": false,
+          "description": "Check metadata, Lua references, assets and translations  [--json]"
         }
       ]
     },
     {
       "name": "init",
       "hidden": false,
-      "description": "Create fmstudio.json in the project folder"
+      "description": "Create fmstudio.json; --ci also creates .github/workflows/fmstudio.yml\nbump patch|minor|major Update info.json and changelog.txt together [--dry-run] [--json]\n[--notes TEXT] [--date YYYY-MM-DD] [--category Changes|Features|Bugfixes|Balancing|Graphics|Optimizations]"
     },
     {
       "name": "log",
@@ -452,7 +561,7 @@
     {
       "name": "smoke",
       "hidden": false,
-      "description": "Headless test: load the mods, simulate ticks, fail on log errors\n[--ticks N] [--seed N] [--timeout MINUTES] [--json]\n[--install: no matching Factorio? download the headless server first (Linux)]"
+      "description": "Headless test: load the mods, simulate ticks, fail on log errors\n[--pack: build and test the ZIP in dist/ in an isolated profile]\n[--ticks N] [--seed N] [--timeout MINUTES] [--json]\n[--install: no matching Factorio? download the headless server first (Linux)]"
     },
     {
       "name": "ui",
@@ -467,7 +576,7 @@
     {
       "name": "validate",
       "hidden": false,
-      "description": "Check info.json, changelog, thumbnail and file references"
+      "description": "Check metadata, Lua references, assets and translations  [--json]"
     }
   ],
   "options": [
@@ -494,7 +603,7 @@
       "name": "--factorio",
       "recursive": false,
       "hidden": false,
-      "description": "Factorio executable or install folder for run/smoke. Without it, the installation whose version\nmatches the mod's factorio_version is chosen automatically from FACTORIO_PATH, \"factorioPath\" in\nfmstudio.json, those added in the UI and the usual folders (see `fmstudio factorio`)\nExit codes: 0 ok, 1 problems found, 2 usage or configuration error.",
+      "description": "Executable or install folder for run/smoke, or an installation for this UI session.\nWithout it, the installation whose version\nmatches the mod's factorio_version is chosen automatically from FACTORIO_PATH, \"factorioPath\" in\nfmstudio.json, those added in the UI and the usual folders (see `fmstudio factorio`)\nExit codes: 0 ok, 1 problems found, 2 usage or configuration error. Run returns the game's exit code.",
       "arguments": [
         {
           "name": "PATH",
@@ -510,7 +619,7 @@
       "name": "--game",
       "recursive": false,
       "hidden": false,
-      "description": "FACTORIO_USERNAME + FACTORIO_TOKEN, the one saved in the studio, or the game's own)\nfactorio remove <v>    Delete a release installed with `factorio install`   [--game]\nvalidate [mod-dir]     Check info.json, changelog, thumbnail and file references",
+      "description": "FACTORIO_USERNAME + FACTORIO_TOKEN, the one saved in the studio, or the game's own)\nfactorio remove <v>    Delete a release installed with `factorio install`   [--game]\nvalidate [mod-dir]     Check metadata, Lua references, assets and translations  [--json]",
       "arguments": [
         {
           "name": "GAME",

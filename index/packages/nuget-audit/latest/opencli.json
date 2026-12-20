@@ -2,7 +2,7 @@
   "opencli": "0.1-draft",
   "info": {
     "title": "NugetAudit.Cli",
-    "version": "1.0.10",
+    "version": "1.2.1",
     "description": "Audits NuGet package trust by verifying nuget.org prefix reservation and surfacing publisher trust signals: newly published versions, deprecations, vulnerabilities, and executable content. A single CI gate for zero-trust dependency management."
   },
   "x-inspectra": {
@@ -194,6 +194,23 @@
               "type": "Boolean"
             }
           ]
+        },
+        {
+          "name": "--msbuild",
+          "recursive": false,
+          "hidden": false,
+          "description": "Emit findings as MSBuild canonical error lines (naming the project(s) that pull each flagged package) so a pre-build gate surfaces them in the build error list. Implies --check. Exit codes match --check: 0 clean, 1 findings, 2 tool error. Intended for an Exec gate with IgnoreExitCode=true that gates its sentinel on the exit code. [default: False]",
+          "arguments": [
+            {
+              "name": "MSBUILD",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
         }
       ]
     },
@@ -266,6 +283,40 @@
                 "maximum": 1
               },
               "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--format",
+          "recursive": false,
+          "hidden": false,
+          "description": "Output format: table, csv, or json. [default: table]",
+          "arguments": [
+            {
+              "name": "FORMAT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--output",
+          "recursive": false,
+          "hidden": false,
+          "description": "Write output to the specified file. Requires --format csv or --format json.",
+          "arguments": [
+            {
+              "name": "OUTPUT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
             }
           ]
         }
@@ -354,6 +405,40 @@
               "type": "Boolean"
             }
           ]
+        },
+        {
+          "name": "--format",
+          "recursive": false,
+          "hidden": false,
+          "description": "Output format: table, csv, or json. [default: table]",
+          "arguments": [
+            {
+              "name": "FORMAT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--output",
+          "recursive": false,
+          "hidden": false,
+          "description": "Write output to the specified file. Requires --format csv or --format json.",
+          "arguments": [
+            {
+              "name": "OUTPUT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
         }
       ]
     },
@@ -379,13 +464,30 @@
           ]
         },
         {
-          "name": "--force",
+          "name": "--force-targets",
           "recursive": false,
           "hidden": false,
-          "description": "Overwrite existing files. [default: False]",
+          "description": "Overwrite an existing Directory.Build.targets. Regenerates the pre-build gate without touching TrustConfig.json. [default: False]",
           "arguments": [
             {
-              "name": "FORCE",
+              "name": "FORCE_TARGETS",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--force-trust-config",
+          "recursive": false,
+          "hidden": false,
+          "description": "Overwrite an existing TrustConfig.json. Resets trusted owners/packages to defaults; does not touch Directory.Build.targets. [default: False]",
+          "arguments": [
+            {
+              "name": "FORCE_TRUST_CONFIG",
               "required": false,
               "arity": {
                 "minimum": 0,
@@ -486,6 +588,23 @@
               "type": "String"
             }
           ]
+        },
+        {
+          "name": "--add",
+          "recursive": false,
+          "hidden": false,
+          "description": "Add this version as an additional trusted entry instead of replacing the existing version for the same package id. Use when multiple versions of the same package must be trusted at once. [default: False]",
+          "arguments": [
+            {
+              "name": "ADD",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
         }
       ],
       "arguments": [
@@ -512,12 +631,115 @@
       ]
     },
     {
+      "name": "trust-recent",
+      "description": "Accept a recently-published package version so it passes the recency gate, or --clean stale acknowledgments.",
+      "options": [
+        {
+          "name": "--version",
+          "recursive": false,
+          "hidden": false,
+          "description": "The specific version to accept. Required unless using --clean.",
+          "arguments": [
+            {
+              "name": "VERSION",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--path",
+          "recursive": false,
+          "hidden": false,
+          "description": "Path to the solution, project, or directory containing TrustConfig.json. [default: .]",
+          "arguments": [
+            {
+              "name": "PATH",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--trust-config",
+          "recursive": false,
+          "hidden": false,
+          "description": "Path to TrustConfig.json, or a directory containing it. Defaults to the solution directory.",
+          "arguments": [
+            {
+              "name": "TRUST_CONFIG",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--note",
+          "recursive": false,
+          "hidden": false,
+          "description": "Required. A short note explaining why this recent version was reviewed and accepted (recorded in TrustConfig.json as an audit trail).",
+          "arguments": [
+            {
+              "name": "NOTE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--clean",
+          "recursive": false,
+          "hidden": false,
+          "description": "Remove recency acknowledgments that are no longer needed (versions aged past the window, or no longer referenced). Dangling entries (accepted but still untrusted) are flagged, not removed. [default: False]",
+          "arguments": [
+            {
+              "name": "CLEAN",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        }
+      ],
+      "arguments": [
+        {
+          "name": "ID",
+          "description": "The NuGet package identifier to accept. Omit when using --clean.",
+          "required": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          },
+          "type": "String"
+        }
+      ]
+    },
+    {
       "name": "guide",
       "description": "Show a workflow walkthrough for new and ongoing use."
     },
     {
       "name": "explain",
-      "description": "Show an in-depth explanation of a security concept used by this tool.",
+      "description": "Show an explanation of a security concept used by this tool.",
       "arguments": [
         {
           "name": "TOPIC",

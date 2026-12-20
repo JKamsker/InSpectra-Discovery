@@ -2,8 +2,8 @@
   "opencli": "0.1-draft",
   "info": {
     "title": "NetPace",
-    "version": "0.30.0",
-    "description": "Cross-platform network speed testing CLI. Measures latency, download and upload speed against Ookla Speedtest servers, with human-readable, CSV and JSON output."
+    "version": "0.32.0",
+    "description": "Cross-platform network speed test CLI and replacement for the archived speedtest-cli. Measures latency, download and upload speed against Ookla Speedtest servers or a self-hosted LibreSpeed server, with human-readable, CSV and JSON output."
   },
   "x-inspectra": {
     "artifactSource": "crawled-from-help",
@@ -53,7 +53,7 @@
           "name": "--delay",
           "recursive": false,
           "hidden": false,
-          "description": "Time between multiple speed tests (HH:MM:SS). [default: 00:00:00]",
+          "description": "Time between multiple speed tests (30s, 10m, 2h or 1d up to 30d, or HH:MM:SS up to 23:59:59). [default: 00:00:00]",
           "arguments": [
             {
               "name": "DELAY",
@@ -69,7 +69,7 @@
           "name": "--time-limit",
           "recursive": false,
           "hidden": false,
-          "description": "Stop a speed test run after this long (HH:MM:SS, up to 23:59:59).\nA run that reaches the limit reports what it measured up to then.\nEach run of --count or --loop gets the limit afresh, and --delay is not counted. [default: 00:10:00]",
+          "description": "Stop a speed test run after this long (30s, 10m, 2h or 1d up to 30d, or HH:MM:SS up to 23:59:59).\nA run that reaches the limit reports what it measured up to then.\nEach run of --count or --loop gets the limit afresh, and --delay is not counted. [default: 00:10:00]",
           "arguments": [
             {
               "name": "TIME_LIMIT",
@@ -131,7 +131,7 @@
           "name": "--no-latency",
           "recursive": false,
           "hidden": false,
-          "description": "Do not perform latency test.\nWhen used without --server-url, the first available server is selected."
+          "description": "Do not perform latency test.\nWhen used without --server-url or --server-id, the first server listed is selected."
         },
         {
           "name": "--no-download",
@@ -149,7 +149,7 @@
           "name": "--provider",
           "recursive": false,
           "hidden": false,
-          "description": "The kind of server to test against. <ookla, librespeed>\n'librespeed' needs --server-url naming where LibreSpeed is installed. [default: Ookla]",
+          "description": "The kind of server to test against. <ookla, librespeed>\n'librespeed' needs --server-url or --server-file naming where LibreSpeed is installed. [default: Ookla]",
           "arguments": [
             {
               "name": "PROVIDER",
@@ -178,6 +178,54 @@
           ]
         },
         {
+          "name": "--server-id",
+          "recursive": false,
+          "hidden": false,
+          "description": "The ID of the server to test against, from --server-file where one is given,\notherwise from the nearby list 'netpace servers' shows.\nNot with --server-url. With --provider librespeed, needs --server-file.",
+          "arguments": [
+            {
+              "name": "SERVER_ID",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--server-file",
+          "recursive": false,
+          "hidden": false,
+          "description": "A JSON file listing the servers to choose from, in place of Ookla's nearby list.\nEach entry gives a 'url' and an optional 'name', shown as the server's sponsor.\nAn entry may also give an 'id' of your choosing, a whole number of 1 or more,\nrecorded in CSV and JSON and picked by --server-id.\nNot with --server-url, which names one server outright.",
+          "arguments": [
+            {
+              "name": "SERVER_FILE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--local-ipaddress",
+          "recursive": false,
+          "hidden": false,
+          "description": "Connect from this IP address, one of this machine's own, to use one uplink of several.\nThe host still decides the route, and name lookups are not made from this address.",
+          "arguments": [
+            {
+              "name": "LOCAL_IPADDRESS",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
           "name": "--profile",
           "recursive": false,
           "hidden": false,
@@ -194,13 +242,13 @@
           ]
         },
         {
-          "name": "--downloadsize",
+          "name": "--download-size",
           "recursive": false,
           "hidden": false,
           "description": "Stop the download test after this many megabytes (IEC MiB). [default: 2147483647]",
           "arguments": [
             {
-              "name": "DOWNLOADSIZE",
+              "name": "DOWNLOAD_SIZE",
               "required": true,
               "arity": {
                 "minimum": 1,
@@ -210,13 +258,13 @@
           ]
         },
         {
-          "name": "--uploadsize",
+          "name": "--upload-size",
           "recursive": false,
           "hidden": false,
           "description": "Stop the upload test after this many megabytes (IEC MiB). [default: 2147483647]",
           "arguments": [
             {
-              "name": "UPLOADSIZE",
+              "name": "UPLOAD_SIZE",
               "required": true,
               "arity": {
                 "minimum": 1,
@@ -372,7 +420,7 @@
           "name": "--fail-on",
           "recursive": false,
           "hidden": false,
-          "description": "Exit with a non-zero code on a failed measurement. <none, total, partial>\nWith 'none' the exit code is never affected; 'total' triggers when a test is all-failed;\n'partial' triggers on any failed request. Fail-fast across --count and --loop. [default: None]",
+          "description": "Exit 4 on a failed measurement. <none, total, partial>\nWith 'none' the exit code is never affected; 'total' triggers when a test is all-failed;\n'partial' triggers on any failed request. Fail-fast across --count and --loop. [default: None]",
           "arguments": [
             {
               "name": "FAIL_ON",
@@ -452,10 +500,26 @@
           "name": "--diagnostics-file",
           "recursive": false,
           "hidden": false,
-          "description": "Write the diagnostic detail to this file instead of the error stream.\nTurns diagnostics on by itself, and replaces the file on every run.",
+          "description": "Write the diagnostic detail to this file instead of the error stream.\nTurns diagnostics on by itself. See --diagnostics-file-mode for what happens to an existing file.",
           "arguments": [
             {
               "name": "DIAGNOSTICS_FILE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--diagnostics-file-mode",
+          "recursive": false,
+          "hidden": false,
+          "description": "Determines what happens to an existing --diagnostics-file. <append, overwrite>\nDefaults to overwrite, not to --file-mode's append, so a file describes one run unless asked otherwise.\nHas no effect without --diagnostics-file, and does not turn diagnostics on. [default: Overwrite]",
+          "arguments": [
+            {
+              "name": "DIAGNOSTICS_FILE_MODE",
               "required": true,
               "arity": {
                 "minimum": 1,
@@ -494,9 +558,22 @@
               "name": "--fastest",
               "recursive": false,
               "hidden": false,
-              "description": "Show the fastest server details, selected by lowest latency.",
-              "aliases": [
-                "-f"
+              "description": "Show the fastest server details, selected by lowest latency."
+            },
+            {
+              "name": "--local-ipaddress",
+              "recursive": false,
+              "hidden": false,
+              "description": "Connect from this IP address, one of this machine's own, to use one uplink of several.\nThe host still decides the route, and name lookups are not made from this address.",
+              "arguments": [
+                {
+                  "name": "LOCAL_IPADDRESS",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  }
+                }
               ]
             },
             {
@@ -531,7 +608,7 @@
           "name": "--latency",
           "recursive": false,
           "hidden": false,
-          "description": "Include server latency in the results.",
+          "description": "Include server latency in the results.\nlatency.\nown, to use one uplink of several.\nThe host still decides the route, and name lookups\nare not made from this address.",
           "aliases": [
             "-l"
           ]
@@ -540,9 +617,22 @@
           "name": "--fastest",
           "recursive": false,
           "hidden": false,
-          "description": "Show the fastest server details, selected by lowest\nlatency.\nSEE ALSO:\nhttps://github.com/FrankRay78/NetPace/blob/main/USER_GUIDE.md",
-          "aliases": [
-            "-f"
+          "description": "Show the fastest server details, selected by lowest\nlatency."
+        },
+        {
+          "name": "--local-ipaddress",
+          "recursive": false,
+          "hidden": false,
+          "description": "Connect from this IP address, one of this machine's\nown, to use one uplink of several.\nThe host still decides the route, and name lookups\nare not made from this address.\nSEE ALSO:\nhttps://github.com/FrankRay78/NetPace/blob/main/USER_GUIDE.md",
+          "arguments": [
+            {
+              "name": "LOCAL_IPADDRESS",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
           ]
         }
       ]
@@ -581,13 +671,13 @@
       "name": "--loop",
       "recursive": false,
       "hidden": false,
-      "description": "Performs the speed test on continuous\nloop."
+      "description": "Performs the speed test on\ncontinuous loop."
     },
     {
       "name": "--count",
       "recursive": false,
       "hidden": false,
-      "description": "Stop speed testing after this many\ntimes.",
+      "description": "Stop speed testing after this\nmany times.",
       "arguments": [
         {
           "name": "COUNT",
@@ -603,25 +693,25 @@
       "name": "--delay",
       "recursive": false,
       "hidden": false,
-      "description": "Time between multiple speed tests\n(HH:MM:SS)."
+      "description": "Time between multiple speed\ntests (30s, 10m, 2h or 1d up to\n30d, or HH:MM:SS up to\n23:59:59).\nlong (30s, 10m, 2h or 1d up to\nA run that reaches the limit\nreports what it measured up to\nthen.\nEach run of --count or --loop\ngets the limit afresh, and\n--delay is not counted."
     },
     {
       "name": "--time-limit",
       "recursive": false,
       "hidden": false,
-      "description": "00:10:00    Stop a speed test run after this long\n(HH:MM:SS, up to 23:59:59).\nA run that reaches the limit reports\nwhat it measured up to then.\nEach run of --count or --loop gets the\nlimit afresh, and --delay is not\ncounted."
+      "description": "10m          Stop a speed test run after this\nlong (30s, 10m, 2h or 1d up to\nA run that reaches the limit\nreports what it measured up to\nthen.\nEach run of --count or --loop\ngets the limit afresh, and\n--delay is not counted."
     },
     {
       "name": "--csv",
       "recursive": false,
       "hidden": false,
-      "description": "Display output as a single CSV row\n(always includes timestamp)."
+      "description": "Display output as a single CSV\noutput only).\nAn appended --file target that\nthe header."
     },
     {
       "name": "--no-csv-header",
       "recursive": false,
       "hidden": false,
-      "description": "Do not write the header row (CSV\noutput only).\nAn appended --file target that already\nholds rows is never sent the header.",
+      "description": "Do not write the header row (CSV\noutput only).\nAn appended --file target that\nalready holds rows is never sent\nthe header.",
       "arguments": [
         {
           "name": "NO_CSV_HEADER",
@@ -643,25 +733,25 @@
       "name": "--json-pretty",
       "recursive": false,
       "hidden": false,
-      "description": "Display output in Json format (pretty\nprint)."
+      "description": "Display output in Json format\n(pretty print)."
     },
     {
       "name": "--minimal",
       "recursive": false,
       "hidden": false,
-      "description": "Display the result as a single\ntimestamped line per run.\nIdeal for watching repeated runs with\n--loop or --count."
+      "description": "Display the result as a single\ntimestamped line per run.\nIdeal for watching repeated runs\nwith --loop or --count."
     },
     {
       "name": "--simple",
       "recursive": false,
       "hidden": false,
-      "description": "Display the result as one named line\nper figure: Ping, Download, Upload.\nIdeal for batch scripts and line-based\nparsing."
+      "description": "Display the result as one named\nline per figure: Ping, Download,\nUpload.\nIdeal for batch scripts and\nline-based parsing."
     },
     {
       "name": "--no-latency",
       "recursive": false,
       "hidden": false,
-      "description": "Do not perform latency test.\nWhen used without --server-url, the\nfirst available server is selected."
+      "description": "Do not perform latency test.\nWhen used without --server-url\nor --server-id, the first server\nlisted is selected."
     },
     {
       "name": "--no-download",
@@ -679,7 +769,7 @@
       "name": "--provider",
       "recursive": false,
       "hidden": false,
-      "description": "ookla       The kind of server to test against.\n<ookla, librespeed>\n'librespeed' needs --server-url naming\nwhere LibreSpeed is installed.",
+      "description": "ookla        The kind of server to test\nagainst. <ookla, librespeed>\n'librespeed' needs --server-url\nor --server-file naming where\nLibreSpeed is installed.\nserver.\nyour nearest servers.\nWith --provider librespeed, the\naddress LibreSpeed is installed\nat.",
       "arguments": [
         {
           "name": "PROVIDER",
@@ -695,7 +785,7 @@
       "name": "--server-url",
       "recursive": false,
       "hidden": false,
-      "description": "The URL of a specific speed test\nserver.\n'netpace servers -l' will return your\nnearest servers.\nWith --provider librespeed, the\naddress LibreSpeed is installed at.",
+      "description": "The URL of a specific speed test\nserver.\n'netpace servers -l' will return\nyour nearest servers.\nWith --provider librespeed, the\naddress LibreSpeed is installed\nat.",
       "arguments": [
         {
           "name": "SERVER_URL",
@@ -708,10 +798,73 @@
       ]
     },
     {
+      "name": "--server-id",
+      "recursive": false,
+      "hidden": false,
+      "description": "The ID of the server to test\nagainst, from --server-file\nwhere one is given,\notherwise from the nearby list\n'netpace servers' shows.\nNot with --server-url. With\n--provider librespeed, needs",
+      "arguments": [
+        {
+          "name": "SERVER_ID",
+          "required": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--server-file.",
+      "recursive": false,
+      "hidden": false,
+      "arguments": [
+        {
+          "name": "SERVER_FILE.",
+          "required": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--server-file",
+      "recursive": false,
+      "hidden": false,
+      "description": "A JSON file listing the servers\nto choose from, in place of\nOokla's nearby list.\nEach entry gives a 'url' and an\noptional 'name', shown as the\nserver's sponsor.\nAn entry may also give an 'id'\nof your choosing, a whole number\nof 1 or more,\nrecorded in CSV and JSON and\npicked by --server-id.\nNot with --server-url, which\nnames one server outright.",
+      "arguments": [
+        {
+          "name": "SERVER_FILE",
+          "required": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--local-ipaddress",
+      "recursive": false,
+      "hidden": false,
+      "description": "Connect from this IP address,\none of this machine's own, to\nuse one uplink of several.\nThe host still decides the\nroute, and name lookups are not\nmade from this address.",
+      "arguments": [
+        {
+          "name": "LOCAL_IPADDRESS",
+          "required": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
       "name": "--profile",
       "recursive": false,
       "hidden": false,
-      "description": "medium      Profile bundle of payload settings.\n<tiny, small, medium, large, mega>\nmegabytes (IEC MiB).",
+      "description": "medium       Profile bundle of payload\nsettings. <tiny, small, medium,\nlarge, mega>",
       "arguments": [
         {
           "name": "PROFILE",
@@ -724,13 +877,13 @@
       ]
     },
     {
-      "name": "--downloadsize",
+      "name": "--download-size",
       "recursive": false,
       "hidden": false,
-      "description": "Stop the download test after this many\nmegabytes (IEC MiB).",
+      "description": "Stop the download test after\nthis many megabytes (IEC MiB).",
       "arguments": [
         {
-          "name": "DOWNLOADSIZE",
+          "name": "DOWNLOAD_SIZE",
           "required": false,
           "arity": {
             "minimum": 0,
@@ -740,13 +893,13 @@
       ]
     },
     {
-      "name": "--uploadsize",
+      "name": "--upload-size",
       "recursive": false,
       "hidden": false,
-      "description": "Stop the upload test after this many",
+      "description": "Stop the upload test after this\nmany megabytes (IEC MiB).",
       "arguments": [
         {
-          "name": "UPLOADSIZE",
+          "name": "UPLOAD_SIZE",
           "required": false,
           "arity": {
             "minimum": 0,
@@ -759,7 +912,7 @@
       "name": "--connections",
       "recursive": false,
       "hidden": false,
-      "description": "Maximum transfers the download and\nupload tests each run at once (1-32).\nOverrides the --profile connection\ncount; the profile's data caps still\napply.\nA maximum, so a profile with fewer\ntransfers to run than this will not\nreach it.",
+      "description": "Maximum transfers the download\nand upload tests each run at\nonce (1-32).\nOverrides the --profile\nconnection count; the profile's\ndata caps still apply.\nA maximum, so a profile with\nfewer transfers to run than this\nwill not reach it.",
       "arguments": [
         {
           "name": "CONNECTIONS",
@@ -775,7 +928,7 @@
       "name": "--unit",
       "recursive": false,
       "hidden": false,
-      "description": "bits        The speed unit. <bits, bytes>\nApplies to the default, minimal and\nsimple output.",
+      "description": "bits         The speed unit. <bits, bytes>\nApplies to the default, minimal\nand simple output.",
       "aliases": [
         "-u"
       ]
@@ -784,29 +937,19 @@
       "name": "--unit-scale",
       "recursive": false,
       "hidden": false,
-      "description": "Checks one run, so not with --loop,\n--count above 1, or --no-download.",
-      "arguments": [
-        {
-          "name": "UNIT_SCALE",
-          "required": true,
-          "arity": {
-            "minimum": 1,
-            "maximum": 1
-          }
-        }
-      ]
+      "description": "auto         The speed unit scale. <auto,\nbase, kilo, mega, giga, tera,\npeta>\nSI steps up in powers of 1000\n(KB, MB, GB), common in\nnetworking,\nwhile IEC uses powers of 1024\n(KiB, MiB, GiB), standard in\ncomputing and storage."
     },
     {
       "name": "--unit-system",
       "recursive": false,
       "hidden": false,
-      "description": "SI          The speed unit system. <SI, IEC>\nSI steps up in powers of 1000 (KB, MB,\nGB), common in networking,\nwhile IEC uses powers of 1024 (KiB,\nMiB, GiB), standard in computing and\nstorage."
+      "description": "SI           The speed unit system. <SI, IEC>\nSI steps up in powers of 1000\n(KB, MB, GB), common in\nnetworking,\nwhile IEC uses powers of 1024\n(KiB, MiB, GiB), standard in\ncomputing and storage."
     },
     {
       "name": "--device-id",
       "recursive": false,
       "hidden": false,
-      "description": "Record a label for this machine in CSV\nand JSON output.\nThe CSV column is always present; the\nJSON field appears only when a label\nis given.",
+      "description": "Record a label for this machine\nin CSV and JSON output.\nThe CSV column is always\npresent; the JSON field appears\nonly when a label is given.",
       "arguments": [
         {
           "name": "DEVICE_ID",
@@ -822,13 +965,13 @@
       "name": "--custom-field",
       "recursive": false,
       "hidden": false,
-      "description": "Record a key=value pair in CSV and\nJSON output.\nMay be given more than once, and is\nrecorded in the order given."
+      "description": "Record a key=value pair in CSV\nand JSON output.\nMay be given more than once, and\nis recorded in the order given."
     },
     {
       "name": "--file",
       "recursive": false,
       "hidden": false,
-      "description": "Write output to file.",
+      "description": "Write output to file.\n<append, overwrite>",
       "aliases": [
         "-f"
       ]
@@ -837,13 +980,13 @@
       "name": "--file-mode",
       "recursive": false,
       "hidden": false,
-      "description": "append      Determines file output behavior.\n<append, overwrite>"
+      "description": "append       Determines file output behavior.\n<append, overwrite>"
     },
     {
       "name": "--quiet",
       "recursive": false,
       "hidden": false,
-      "description": "Suppress all normal console output\n(file output still works).",
+      "description": "Suppress all normal console\noutput (file output still\nworks).",
       "aliases": [
         "-q"
       ]
@@ -852,41 +995,41 @@
       "name": "--fail-on",
       "recursive": false,
       "hidden": false,
-      "description": "none        Exit with a non-zero code on a failed\nmeasurement. <none, total, partial>\nWith 'none' the exit code is never\naffected; 'total' triggers when a test\nis all-failed;\n'partial' triggers on any failed\nrequest. Fail-fast across --count and"
-    },
-    {
-      "name": "--loop.",
-      "recursive": false,
-      "hidden": false
+      "description": "none         Exit 4 on a failed measurement.\n<none, total, partial>\nWith 'none' the exit code is\nnever affected; 'total' triggers\nwhen a test is all-failed;\n'partial' triggers on any failed\nrequest. Fail-fast across\n--count and --loop."
     },
     {
       "name": "--min-download",
       "recursive": false,
       "hidden": false,
-      "description": "Exit 3 when the download speed is\nbelow this, such as 50Mbps.\nTakes any unit NetPace writes a speed\nin, whatever --unit, --unit-system and"
+      "description": "Exit 3 when the download speed\nis below this, such as 50Mbps.\nTakes any unit NetPace writes a\nspeed in, whatever --unit,\n--unit-system and --unit-scale\nsay.\nChecks one run, so not with\n--loop, --count above 1, or"
+    },
+    {
+      "name": "--no-download.",
+      "recursive": false,
+      "hidden": false
     },
     {
       "name": "--min-upload",
       "recursive": false,
       "hidden": false,
-      "description": "Exit 3 when the upload speed is below\nthis, such as 50Mbps.\nRead the same way as --min-download;\nnot with --loop, --count above 1, or"
-    },
-    {
-      "name": "--no-upload.",
-      "recursive": false,
-      "hidden": false
+      "description": "Exit 3 when the upload speed is\nbelow this, such as 50Mbps.\nRead the same way as\n--min-download; not with --loop,\n--count above 1, or --no-upload."
     },
     {
       "name": "--max-latency",
       "recursive": false,
       "hidden": false,
-      "description": "Exit 3 when the idle latency is above\nthis, such as 40ms.\nMilliseconds only; not with --loop,\n--count above 1, or --no-latency."
+      "description": "Exit 3 when the idle latency is\nabove this, such as 40ms.\nMilliseconds only; not with"
+    },
+    {
+      "name": "--no-latency.",
+      "recursive": false,
+      "hidden": false
     },
     {
       "name": "--diagnostics",
       "recursive": false,
       "hidden": false,
-      "description": "Write per-request diagnostic detail\nabout the run to the error stream.\nThe result is unchanged, so 'netpace\n--json --diagnostics > result.json 2>\ndiagnostics.log' keeps the two apart.",
+      "description": "Write per-request diagnostic\ndetail about the run to the\nerror stream.\nThe result is unchanged, so\n'netpace --json --diagnostics >\nresult.json 2> diagnostics.log'\nkeeps the two apart.",
       "arguments": [
         {
           "name": "DIAGNOSTICS",
@@ -902,7 +1045,13 @@
       "name": "--diagnostics-file",
       "recursive": false,
       "hidden": false,
-      "description": "Write the diagnostic detail to this\nfile instead of the error stream.\nTurns diagnostics on by itself, and\nreplaces the file on every run."
+      "description": "Write the diagnostic detail to\nthis file instead of the error\nstream.\nTurns diagnostics on by itself.\nSee --diagnostics-file-mode for\nwhat happens to an existing\nfile."
+    },
+    {
+      "name": "--diagnostics-file-mode",
+      "recursive": false,
+      "hidden": false,
+      "description": "overwrite    Determines what happens to an\nexisting --diagnostics-file.\nDefaults to overwrite, not to\n--file-mode's append, so a file\ndescribes one run unless asked\notherwise.\nHas no effect without\n--diagnostics-file, and does not\nturn diagnostics on."
     }
   ]
 }

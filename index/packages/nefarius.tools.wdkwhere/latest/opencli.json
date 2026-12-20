@@ -2,129 +2,22 @@
   "opencli": "0.1-draft",
   "info": {
     "title": "wdkwhere",
-    "version": "1.5.0",
+    "version": "1.6.0",
     "description": "Scripting utility to find the Windows SDK/WDK installation path."
   },
   "x-inspectra": {
-    "artifactSource": "static-analysis",
-    "generator": "InSpectra.Discovery",
-    "metadataEnriched": true,
-    "helpDocumentCount": 4,
-    "staticAnalysis": {
-      "framework": "CommandLineParser",
-      "inspectorType": "dnlib",
-      "confidence": "high",
-      "verbCount": 3,
-      "optionCount": 9,
-      "valueCount": 1,
-      "limitations": [
-        "property-defaults-not-captured",
-        "fluent-api-configuration-not-visible"
-      ]
+    "artifactSource": "startup-hook",
+    "generator": "InSpectra.Gen",
+    "hookCapture": {
+      "cliFramework": "CommandLineParser",
+      "frameworkVersion": "2.9.1.0",
+      "patchTarget": "Parser.ParseArguments"
     },
-    "cliFramework": "CommandLineParser",
-    "cliParsedDescription": "(C) 2024-2025 Benjamin Höglinger-Stelzer"
+    "cliFramework": "CommandLineParser"
   },
   "commands": [
     {
-      "name": "open",
-      "hidden": false,
-      "description": "Opens the WDK path in explorer.",
-      "options": [
-        {
-          "name": "--build",
-          "recursive": false,
-          "hidden": false,
-          "description": "Looks for a specific WDK build version (e.g. \"10.0.22621.0\").",
-          "arguments": [
-            {
-              "name": "BUILD",
-              "required": false,
-              "arity": {
-                "minimum": 0,
-                "maximum": 1
-              },
-              "metadata": [
-                {
-                  "name": "ClrType",
-                  "value": "System.Version"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "name": "--subdir",
-          "recursive": false,
-          "hidden": false,
-          "description": "The subdirectory within the SDK root.",
-          "arguments": [
-            {
-              "name": "SUBDIRECTORY",
-              "required": false,
-              "arity": {
-                "minimum": 0,
-                "maximum": 1
-              },
-              "metadata": [
-                {
-                  "name": "ClrType",
-                  "value": "Nefarius.Tools.WDKWhere.SubDirectory"
-                }
-              ],
-              "acceptedValues": [
-                "Bin",
-                "Build",
-                "CoreSystem",
-                "CrossCertificates",
-                "Include",
-                "Lib",
-                "Licenses",
-                "Manifests",
-                "Tools"
-              ]
-            }
-          ]
-        },
-        {
-          "name": "--arch",
-          "recursive": false,
-          "hidden": false,
-          "description": "The architecture within the subdirectory.",
-          "arguments": [
-            {
-              "name": "ARCHITECTURE",
-              "required": false,
-              "arity": {
-                "minimum": 0,
-                "maximum": 1
-              },
-              "metadata": [
-                {
-                  "name": "ClrType",
-                  "value": "System.Runtime.InteropServices.Architecture"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "name": "--help",
-          "recursive": false,
-          "hidden": false,
-          "description": "Display this help screen."
-        },
-        {
-          "name": "--version",
-          "recursive": false,
-          "hidden": false,
-          "description": "Display version information."
-        }
-      ]
-    },
-    {
       "name": "query",
-      "hidden": false,
       "description": "Query the WDK path.",
       "options": [
         {
@@ -140,12 +33,7 @@
                 "minimum": 0,
                 "maximum": 1
               },
-              "metadata": [
-                {
-                  "name": "ClrType",
-                  "value": "System.Version"
-                }
-              ]
+              "type": "Version"
             }
           ]
         },
@@ -156,19 +44,14 @@
           "description": "The subdirectory within the SDK root.",
           "arguments": [
             {
-              "name": "SUBDIRECTORY",
+              "name": "SUB_DIRECTORY",
               "required": false,
               "arity": {
                 "minimum": 0,
                 "maximum": 1
               },
-              "metadata": [
-                {
-                  "name": "ClrType",
-                  "value": "Nefarius.Tools.WDKWhere.SubDirectory"
-                }
-              ],
-              "acceptedValues": [
+              "type": "SubDirectory",
+              "allowedValues": [
                 "Bin",
                 "Build",
                 "CoreSystem",
@@ -186,7 +69,7 @@
           "name": "--arch",
           "recursive": false,
           "hidden": false,
-          "description": "The architecture within the subdirectory.",
+          "description": "The architecture (where the SDK subdirectory is organized by architecture).",
           "arguments": [
             {
               "name": "ARCHITECTURE",
@@ -195,11 +78,18 @@
                 "minimum": 0,
                 "maximum": 1
               },
-              "metadata": [
-                {
-                  "name": "ClrType",
-                  "value": "System.Runtime.InteropServices.Architecture"
-                }
+              "type": "Architecture",
+              "allowedValues": [
+                "X86",
+                "X64",
+                "Arm",
+                "Arm64",
+                "Wasm",
+                "S390x",
+                "LoongArch64",
+                "Armv6",
+                "Ppc64le",
+                "RiscV64"
               ]
             }
           ]
@@ -208,7 +98,10 @@
           "name": "--help",
           "recursive": false,
           "hidden": false,
-          "description": "Display this help screen."
+          "description": "Display this help screen.",
+          "aliases": [
+            "-h"
+          ]
         },
         {
           "name": "--version",
@@ -220,14 +113,13 @@
     },
     {
       "name": "run",
-      "hidden": false,
       "description": "Run the program with the specified filename and arguments.",
       "options": [
         {
           "name": "--build",
           "recursive": false,
           "hidden": false,
-          "description": "Looks for a specific WDK build version (e.g.\n\"10.0.22621.0\").",
+          "description": "Looks for a specific WDK build version (e.g. \"10.0.22621.0\").",
           "arguments": [
             {
               "name": "BUILD",
@@ -236,12 +128,7 @@
                 "minimum": 0,
                 "maximum": 1
               },
-              "metadata": [
-                {
-                  "name": "ClrType",
-                  "value": "System.Version"
-                }
-              ]
+              "type": "Version"
             }
           ]
         },
@@ -252,19 +139,14 @@
           "description": "The subdirectory within the SDK root.",
           "arguments": [
             {
-              "name": "SUBDIRECTORY",
+              "name": "SUB_DIRECTORY",
               "required": false,
               "arity": {
                 "minimum": 0,
                 "maximum": 1
               },
-              "metadata": [
-                {
-                  "name": "ClrType",
-                  "value": "Nefarius.Tools.WDKWhere.SubDirectory"
-                }
-              ],
-              "acceptedValues": [
+              "type": "SubDirectory",
+              "allowedValues": [
                 "Bin",
                 "Build",
                 "CoreSystem",
@@ -282,7 +164,7 @@
           "name": "--arch",
           "recursive": false,
           "hidden": false,
-          "description": "The architecture within the subdirectory.",
+          "description": "The architecture (where the SDK subdirectory is organized by architecture).",
           "arguments": [
             {
               "name": "ARCHITECTURE",
@@ -291,11 +173,18 @@
                 "minimum": 0,
                 "maximum": 1
               },
-              "metadata": [
-                {
-                  "name": "ClrType",
-                  "value": "System.Runtime.InteropServices.Architecture"
-                }
+              "type": "Architecture",
+              "allowedValues": [
+                "X86",
+                "X64",
+                "Arm",
+                "Arm64",
+                "Wasm",
+                "S390x",
+                "LoongArch64",
+                "Armv6",
+                "Ppc64le",
+                "RiscV64"
               ]
             }
           ]
@@ -304,7 +193,10 @@
           "name": "--help",
           "recursive": false,
           "hidden": false,
-          "description": "Display this help screen."
+          "description": "Display this help screen.",
+          "aliases": [
+            "-h"
+          ]
         },
         {
           "name": "--version",
@@ -315,20 +207,109 @@
       ],
       "arguments": [
         {
-          "name": "filename",
+          "name": "FILENAME",
+          "description": "The filename to process.",
           "required": true,
-          "hidden": false,
           "arity": {
             "minimum": 1,
             "maximum": 1
           },
-          "description": "The filename to process.",
-          "metadata": [
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "name": "open",
+      "description": "Opens the WDK path in explorer.",
+      "options": [
+        {
+          "name": "--build",
+          "recursive": false,
+          "hidden": false,
+          "description": "Looks for a specific WDK build version (e.g. \"10.0.22621.0\").",
+          "arguments": [
             {
-              "name": "ClrType",
-              "value": "System.String"
+              "name": "BUILD",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Version"
             }
           ]
+        },
+        {
+          "name": "--subdir",
+          "recursive": false,
+          "hidden": false,
+          "description": "The subdirectory within the SDK root.",
+          "arguments": [
+            {
+              "name": "SUB_DIRECTORY",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "SubDirectory",
+              "allowedValues": [
+                "Bin",
+                "Build",
+                "CoreSystem",
+                "CrossCertificates",
+                "Include",
+                "Lib",
+                "Licenses",
+                "Manifests",
+                "Tools"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "--arch",
+          "recursive": false,
+          "hidden": false,
+          "description": "The architecture (where the SDK subdirectory is organized by architecture).",
+          "arguments": [
+            {
+              "name": "ARCHITECTURE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Architecture",
+              "allowedValues": [
+                "X86",
+                "X64",
+                "Arm",
+                "Arm64",
+                "Wasm",
+                "S390x",
+                "LoongArch64",
+                "Armv6",
+                "Ppc64le",
+                "RiscV64"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "--help",
+          "recursive": false,
+          "hidden": false,
+          "description": "Display this help screen.",
+          "aliases": [
+            "-h"
+          ]
+        },
+        {
+          "name": "--version",
+          "recursive": false,
+          "hidden": false,
+          "description": "Display version information."
         }
       ]
     }

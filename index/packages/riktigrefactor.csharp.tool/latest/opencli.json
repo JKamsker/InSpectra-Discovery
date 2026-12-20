@@ -2,7 +2,7 @@
   "opencli": "0.1-draft",
   "info": {
     "title": "RiktigRefactor.CSharp.Tool",
-    "version": "0.0.0-ci.131",
+    "version": "0.2.0",
     "description": "Behavior-preserving C# refactorings. Refuses when it cannot prove a change is safe."
   },
   "x-inspectra": {
@@ -38,6 +38,58 @@
     }
   ],
   "commands": [
+    {
+      "name": "skill",
+      "description": "Print the instructions for AI agents (SKILL.md). AI agents: run this before using the tool."
+    },
+    {
+      "name": "install",
+      "description": "Print instructions for an AI agent to install a riktig-cs skill. Installs nothing itself."
+    },
+    {
+      "name": "report-issue",
+      "description": "Print a draft issue for a problem with riktig-cs, to fill in and file. It sends nothing itself."
+    },
+    {
+      "name": "doctor",
+      "description": "Check whether riktig-cs can refactor in a workspace, and why not. Changes nothing. Exits 0, or 2 when the workspace does not load.",
+      "options": [
+        {
+          "name": "--workspace",
+          "recursive": false,
+          "hidden": false,
+          "description": "The .sln, .slnx or .csproj to check. Without it, the workspace and git checks are skipped.",
+          "arguments": [
+            {
+              "name": "WORKSPACE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--json",
+          "recursive": false,
+          "hidden": false,
+          "description": "Print the result as JSON, using the shared protocol. [default: False]",
+          "arguments": [
+            {
+              "name": "JSON",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        }
+      ]
+    },
     {
       "name": "rename",
       "description": "Rename a symbol and every reference to it. Exits 0 on success, 1 when refused, 2 on error.",
@@ -143,6 +195,40 @@
               "type": "Boolean"
             }
           ]
+        },
+        {
+          "name": "--commit-message",
+          "recursive": false,
+          "hidden": false,
+          "description": "Include the generated commit message: printed after the diff, and as `commit` in the JSON result. [default: False]",
+          "arguments": [
+            {
+              "name": "COMMIT_MESSAGE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--commit",
+          "recursive": false,
+          "hidden": false,
+          "description": "Apply the change, then commit just the edited files with the generated commit message. Refuses when the workspace is not in a git repository or an edited file has uncommitted changes. [default: False]",
+          "arguments": [
+            {
+              "name": "COMMIT",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
         }
       ]
     },
@@ -236,6 +322,23 @@
           ]
         },
         {
+          "name": "--allow-delegate-identity-changes",
+          "recursive": false,
+          "hidden": false,
+          "description": "Make the change, with a warning at the selection, even if a delegate, or its Target, could be another object than before, though == and Equals give the same answers. [default: False]",
+          "arguments": [
+            {
+              "name": "ALLOW_DELEGATE_IDENTITY_CHANGES",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
           "name": "--apply",
           "recursive": false,
           "hidden": false,
@@ -260,6 +363,233 @@
           "arguments": [
             {
               "name": "JSON",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--commit-message",
+          "recursive": false,
+          "hidden": false,
+          "description": "Include the generated commit message: printed after the diff, and as `commit` in the JSON result. [default: False]",
+          "arguments": [
+            {
+              "name": "COMMIT_MESSAGE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--commit",
+          "recursive": false,
+          "hidden": false,
+          "description": "Apply the change, then commit just the edited files with the generated commit message. Refuses when the workspace is not in a git repository or an edited file has uncommitted changes. [default: False]",
+          "arguments": [
+            {
+              "name": "COMMIT",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "extract-method",
+      "description": "Move the selected expression or statements into a new private method declared after the enclosing member, and call it in their place. Exits 0 on success, 1 when refused, 2 on error.",
+      "options": [
+        {
+          "name": "--workspace",
+          "recursive": false,
+          "hidden": false,
+          "description": "The .sln, .slnx or .csproj to load.",
+          "arguments": [
+            {
+              "name": "WORKSPACE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--file",
+          "recursive": false,
+          "hidden": false,
+          "description": "The file containing the symbol or selection.",
+          "arguments": [
+            {
+              "name": "FILE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--from",
+          "recursive": false,
+          "hidden": false,
+          "description": "The start of the selection as line:column, both 1-based.",
+          "arguments": [
+            {
+              "name": "FROM",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--to",
+          "recursive": false,
+          "hidden": false,
+          "description": "The end of the selection (exclusive) as line:column, both 1-based.",
+          "arguments": [
+            {
+              "name": "TO",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--new-name",
+          "recursive": false,
+          "hidden": false,
+          "description": "The new identifier.",
+          "arguments": [
+            {
+              "name": "NEW_NAME",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--allow-caller-info-changes",
+          "recursive": false,
+          "hidden": false,
+          "description": "Make the change, with a warning at each affected call, even if a [CallerFilePath], [CallerMemberName] or [CallerArgumentExpression] value would change. [default: False]",
+          "arguments": [
+            {
+              "name": "ALLOW_CALLER_INFO_CHANGES",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--allow-delegate-identity-changes",
+          "recursive": false,
+          "hidden": false,
+          "description": "Make the change, with a warning at the selection, even if a delegate, or its Target, could be another object than before, though == and Equals give the same answers. [default: False]",
+          "arguments": [
+            {
+              "name": "ALLOW_DELEGATE_IDENTITY_CHANGES",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--apply",
+          "recursive": false,
+          "hidden": false,
+          "description": "Write the changes to disk instead of only previewing them. [default: False]",
+          "arguments": [
+            {
+              "name": "APPLY",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--json",
+          "recursive": false,
+          "hidden": false,
+          "description": "Print the result as JSON, using the shared protocol. [default: False]",
+          "arguments": [
+            {
+              "name": "JSON",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--commit-message",
+          "recursive": false,
+          "hidden": false,
+          "description": "Include the generated commit message: printed after the diff, and as `commit` in the JSON result. [default: False]",
+          "arguments": [
+            {
+              "name": "COMMIT_MESSAGE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--commit",
+          "recursive": false,
+          "hidden": false,
+          "description": "Apply the change, then commit just the edited files with the generated commit message. Refuses when the workspace is not in a git repository or an edited file has uncommitted changes. [default: False]",
+          "arguments": [
+            {
+              "name": "COMMIT",
               "required": false,
               "arity": {
                 "minimum": 0,
@@ -385,6 +715,40 @@
           "arguments": [
             {
               "name": "JSON",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--commit-message",
+          "recursive": false,
+          "hidden": false,
+          "description": "Include the generated commit message: printed after the diff, and as `commit` in the JSON result. [default: False]",
+          "arguments": [
+            {
+              "name": "COMMIT_MESSAGE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--commit",
+          "recursive": false,
+          "hidden": false,
+          "description": "Apply the change, then commit just the edited files with the generated commit message. Refuses when the workspace is not in a git repository or an edited file has uncommitted changes. [default: False]",
+          "arguments": [
+            {
+              "name": "COMMIT",
               "required": false,
               "arity": {
                 "minimum": 0,
@@ -569,6 +933,40 @@
               "type": "Boolean"
             }
           ]
+        },
+        {
+          "name": "--commit-message",
+          "recursive": false,
+          "hidden": false,
+          "description": "Include the generated commit message: printed after the diff, and as `commit` in the JSON result. [default: False]",
+          "arguments": [
+            {
+              "name": "COMMIT_MESSAGE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--commit",
+          "recursive": false,
+          "hidden": false,
+          "description": "Apply the change, then commit just the edited files with the generated commit message. Refuses when the workspace is not in a git repository or an edited file has uncommitted changes. [default: False]",
+          "arguments": [
+            {
+              "name": "COMMIT",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
         }
       ]
     },
@@ -686,6 +1084,40 @@
           "arguments": [
             {
               "name": "JSON",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--commit-message",
+          "recursive": false,
+          "hidden": false,
+          "description": "Include the generated commit message: printed after the diff, and as `commit` in the JSON result. [default: False]",
+          "arguments": [
+            {
+              "name": "COMMIT_MESSAGE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--commit",
+          "recursive": false,
+          "hidden": false,
+          "description": "Apply the change, then commit just the edited files with the generated commit message. Refuses when the workspace is not in a git repository or an edited file has uncommitted changes. [default: False]",
+          "arguments": [
+            {
+              "name": "COMMIT",
               "required": false,
               "arity": {
                 "minimum": 0,
@@ -872,6 +1304,40 @@
           ]
         },
         {
+          "name": "--commit-message",
+          "recursive": false,
+          "hidden": false,
+          "description": "Include the generated commit message: printed after the diff, and as `commit` in the JSON result. [default: False]",
+          "arguments": [
+            {
+              "name": "COMMIT_MESSAGE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--commit",
+          "recursive": false,
+          "hidden": false,
+          "description": "Apply the change, then commit just the edited files with the generated commit message. Refuses when the workspace is not in a git repository or an edited file has uncommitted changes. [default: False]",
+          "arguments": [
+            {
+              "name": "COMMIT",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
           "name": "--experimental",
           "recursive": false,
           "hidden": false,
@@ -1021,6 +1487,40 @@
           "arguments": [
             {
               "name": "JSON",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--commit-message",
+          "recursive": false,
+          "hidden": false,
+          "description": "Include the generated commit message: printed after the diff, and as `commit` in the JSON result. [default: False]",
+          "arguments": [
+            {
+              "name": "COMMIT_MESSAGE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--commit",
+          "recursive": false,
+          "hidden": false,
+          "description": "Apply the change, then commit just the edited files with the generated commit message. Refuses when the workspace is not in a git repository or an edited file has uncommitted changes. [default: False]",
+          "arguments": [
+            {
+              "name": "COMMIT",
               "required": false,
               "arity": {
                 "minimum": 0,
@@ -1207,6 +1707,40 @@
           ]
         },
         {
+          "name": "--commit-message",
+          "recursive": false,
+          "hidden": false,
+          "description": "Include the generated commit message: printed after the diff, and as `commit` in the JSON result. [default: False]",
+          "arguments": [
+            {
+              "name": "COMMIT_MESSAGE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--commit",
+          "recursive": false,
+          "hidden": false,
+          "description": "Apply the change, then commit just the edited files with the generated commit message. Refuses when the workspace is not in a git repository or an edited file has uncommitted changes. [default: False]",
+          "arguments": [
+            {
+              "name": "COMMIT",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
           "name": "--experimental",
           "recursive": false,
           "hidden": false,
@@ -1322,6 +1856,40 @@
           "arguments": [
             {
               "name": "JSON",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--commit-message",
+          "recursive": false,
+          "hidden": false,
+          "description": "Include the generated commit message: printed after the diff, and as `commit` in the JSON result. [default: False]",
+          "arguments": [
+            {
+              "name": "COMMIT_MESSAGE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--commit",
+          "recursive": false,
+          "hidden": false,
+          "description": "Apply the change, then commit just the edited files with the generated commit message. Refuses when the workspace is not in a git repository or an edited file has uncommitted changes. [default: False]",
+          "arguments": [
+            {
+              "name": "COMMIT",
               "required": false,
               "arity": {
                 "minimum": 0,
@@ -1457,6 +2025,40 @@
           ]
         },
         {
+          "name": "--commit-message",
+          "recursive": false,
+          "hidden": false,
+          "description": "Include the generated commit message: printed after the diff, and as `commit` in the JSON result. [default: False]",
+          "arguments": [
+            {
+              "name": "COMMIT_MESSAGE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--commit",
+          "recursive": false,
+          "hidden": false,
+          "description": "Apply the change, then commit just the edited files with the generated commit message. Refuses when the workspace is not in a git repository or an edited file has uncommitted changes. [default: False]",
+          "arguments": [
+            {
+              "name": "COMMIT",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
           "name": "--experimental",
           "recursive": false,
           "hidden": false,
@@ -1572,6 +2174,40 @@
           "arguments": [
             {
               "name": "JSON",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--commit-message",
+          "recursive": false,
+          "hidden": false,
+          "description": "Include the generated commit message: printed after the diff, and as `commit` in the JSON result. [default: False]",
+          "arguments": [
+            {
+              "name": "COMMIT_MESSAGE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--commit",
+          "recursive": false,
+          "hidden": false,
+          "description": "Apply the change, then commit just the edited files with the generated commit message. Refuses when the workspace is not in a git repository or an edited file has uncommitted changes. [default: False]",
+          "arguments": [
+            {
+              "name": "COMMIT",
               "required": false,
               "arity": {
                 "minimum": 0,
@@ -1707,6 +2343,40 @@
           ]
         },
         {
+          "name": "--commit-message",
+          "recursive": false,
+          "hidden": false,
+          "description": "Include the generated commit message: printed after the diff, and as `commit` in the JSON result. [default: False]",
+          "arguments": [
+            {
+              "name": "COMMIT_MESSAGE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--commit",
+          "recursive": false,
+          "hidden": false,
+          "description": "Apply the change, then commit just the edited files with the generated commit message. Refuses when the workspace is not in a git repository or an edited file has uncommitted changes. [default: False]",
+          "arguments": [
+            {
+              "name": "COMMIT",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
           "name": "--experimental",
           "recursive": false,
           "hidden": false,
@@ -1822,6 +2492,40 @@
           "arguments": [
             {
               "name": "JSON",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--commit-message",
+          "recursive": false,
+          "hidden": false,
+          "description": "Include the generated commit message: printed after the diff, and as `commit` in the JSON result. [default: False]",
+          "arguments": [
+            {
+              "name": "COMMIT_MESSAGE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--commit",
+          "recursive": false,
+          "hidden": false,
+          "description": "Apply the change, then commit just the edited files with the generated commit message. Refuses when the workspace is not in a git repository or an edited file has uncommitted changes. [default: False]",
+          "arguments": [
+            {
+              "name": "COMMIT",
               "required": false,
               "arity": {
                 "minimum": 0,
@@ -1957,6 +2661,40 @@
           ]
         },
         {
+          "name": "--commit-message",
+          "recursive": false,
+          "hidden": false,
+          "description": "Include the generated commit message: printed after the diff, and as `commit` in the JSON result. [default: False]",
+          "arguments": [
+            {
+              "name": "COMMIT_MESSAGE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--commit",
+          "recursive": false,
+          "hidden": false,
+          "description": "Apply the change, then commit just the edited files with the generated commit message. Refuses when the workspace is not in a git repository or an edited file has uncommitted changes. [default: False]",
+          "arguments": [
+            {
+              "name": "COMMIT",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
           "name": "--experimental",
           "recursive": false,
           "hidden": false,
@@ -2082,6 +2820,40 @@
           ]
         },
         {
+          "name": "--commit-message",
+          "recursive": false,
+          "hidden": false,
+          "description": "Include the generated commit message: printed after the diff, and as `commit` in the JSON result. [default: False]",
+          "arguments": [
+            {
+              "name": "COMMIT_MESSAGE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--commit",
+          "recursive": false,
+          "hidden": false,
+          "description": "Apply the change, then commit just the edited files with the generated commit message. Refuses when the workspace is not in a git repository or an edited file has uncommitted changes. [default: False]",
+          "arguments": [
+            {
+              "name": "COMMIT",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
           "name": "--experimental",
           "recursive": false,
           "hidden": false,
@@ -2197,6 +2969,40 @@
           "arguments": [
             {
               "name": "JSON",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--commit-message",
+          "recursive": false,
+          "hidden": false,
+          "description": "Include the generated commit message: printed after the diff, and as `commit` in the JSON result. [default: False]",
+          "arguments": [
+            {
+              "name": "COMMIT_MESSAGE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--commit",
+          "recursive": false,
+          "hidden": false,
+          "description": "Apply the change, then commit just the edited files with the generated commit message. Refuses when the workspace is not in a git repository or an edited file has uncommitted changes. [default: False]",
+          "arguments": [
+            {
+              "name": "COMMIT",
               "required": false,
               "arity": {
                 "minimum": 0,
@@ -2373,6 +3179,40 @@
           "arguments": [
             {
               "name": "JSON",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--commit-message",
+          "recursive": false,
+          "hidden": false,
+          "description": "Include the generated commit message: printed after the diff, and as `commit` in the JSON result. [default: False]",
+          "arguments": [
+            {
+              "name": "COMMIT_MESSAGE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--commit",
+          "recursive": false,
+          "hidden": false,
+          "description": "Apply the change, then commit just the edited files with the generated commit message. Refuses when the workspace is not in a git repository or an edited file has uncommitted changes. [default: False]",
+          "arguments": [
+            {
+              "name": "COMMIT",
               "required": false,
               "arity": {
                 "minimum": 0,
