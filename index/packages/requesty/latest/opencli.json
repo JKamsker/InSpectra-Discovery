@@ -2,15 +2,15 @@
   "opencli": "0.1-draft",
   "info": {
     "title": "requesty",
-    "version": "0.0.25",
-    "description": "Package Description"
+    "version": "0.0.35",
+    "description": "A dotnet tool that generates strongly typed C# clients from OpenAPI descriptions, with one Questy request handler per operation."
   },
   "x-inspectra": {
     "artifactSource": "crawled-from-help",
     "generator": "InSpectra.Gen",
     "helpDocumentCount": 1,
     "cliFramework": "System.CommandLine",
-    "cliParsedDescription": "Generates a REST HTTP API client from an OpenAPI description file."
+    "cliParsedDescription": "Generates a REST HTTP API client from an OpenAPI description file, or one client per entry of a configuration file."
   },
   "commands": [],
   "options": [
@@ -18,7 +18,23 @@
       "name": "--openapi",
       "recursive": false,
       "hidden": false,
-      "description": "The path or URI to the OpenAPI description file used to generate the code files.",
+      "description": "The path or URI to the OpenAPI description file used to generate the code files. Required unless --config is given.",
+      "arguments": [
+        {
+          "name": "PATH",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "--config",
+      "recursive": false,
+      "hidden": false,
+      "description": "A configuration file that lists the clients to generate, each with its own settings. Replaces --openapi and the other options that describe one client.",
       "arguments": [
         {
           "name": "PATH",
@@ -34,7 +50,7 @@
       "name": "--output",
       "recursive": false,
       "hidden": false,
-      "description": "The output directory path for the generated code files. [default: ./output]",
+      "description": "The output directory path for the generated code files. It is emptied on every regeneration, so it must be missing, empty, or hold a requesty-lock.json. [default: ./output]",
       "arguments": [
         {
           "name": "PATH",
@@ -130,23 +146,7 @@
       "name": "--additional-data",
       "recursive": false,
       "hidden": false,
-      "description": "Includes the 'AdditionalData' property for models. [default: true]"
-    },
-    {
-      "name": "--clean-output",
-      "recursive": false,
-      "hidden": false,
-      "description": "Removes all files from the output directory before generating the code files.",
-      "arguments": [
-        {
-          "name": "CLEAN_OUTPUT",
-          "required": false,
-          "arity": {
-            "minimum": 0,
-            "maximum": 1
-          }
-        }
-      ]
+      "description": "Gives each class model whose schema allows additional properties an 'AdditionalData' property that keeps the JSON members it does not declare and writes them back out."
     },
     {
       "name": "--structured-mime-types",
@@ -171,7 +171,7 @@
       "description": "The OpenAPI description validation rules to disable. Accepts multiple values.",
       "arguments": [
         {
-          "name": "GETWITHBODYINCONSISTENTTYPEFORMATPAIRKNOWNANDNOTSUPPORTEDFORMATSMISSINGDISCRIMINATORNOCONTENTWITHBODYALL",
+          "name": "GETWITHBODYINCONSISTENTTYPEFORMATPAIRINTEGERENUMVALUEOUTOFRANGEKNOWNANDNOTSUPPORTEDFORMATSMISSINGDISCRIMINATORNOCONTENTWITHBODYALL",
           "required": true,
           "arity": {
             "minimum": 1,
@@ -191,6 +191,12 @@
       "recursive": false,
       "hidden": false,
       "description": "Disables SSL certificate validation."
+    },
+    {
+      "name": "--force",
+      "recursive": false,
+      "hidden": false,
+      "description": "Regenerates every client even when its lock file shows no change, such as after changing the generator itself."
     },
     {
       "name": "--help",

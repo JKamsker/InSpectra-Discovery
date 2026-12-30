@@ -2,7 +2,7 @@
   "opencli": "0.1-draft",
   "info": {
     "title": "bowire",
-    "version": "2.10.0",
+    "version": "2.21.0",
     "description": "Bowire — the API workbench that embeds in your own service. This is the standalone CLI + browser UI. Discover, invoke, record, mock, and replay across gRPC, REST, GraphQL, MQTT, SignalR, WebSocket, SSE, MCP, OData, and Socket.IO — every first-party plugin pre-bundled. Run `bowire --url …` for the browser UI or `bowire list/describe/call` / `bowire mock` for grpcurl-style scripting and recording replay."
   },
   "x-inspectra": {
@@ -10,8 +10,8 @@
     "generator": "InSpectra.Gen",
     "hookCapture": {
       "cliFramework": "System.CommandLine",
-      "frameworkVersion": "2.0.14.0",
-      "systemCommandLineVersion": "2.0.14.0",
+      "frameworkVersion": "3.0.0.0",
+      "systemCommandLineVersion": "3.0.0.0",
       "patchTarget": "Parse-postfix ()"
     },
     "cliFramework": "System.CommandLine",
@@ -197,6 +197,23 @@
       "arguments": [
         {
           "name": "NO_BROWSER",
+          "required": false,
+          "arity": {
+            "minimum": 0,
+            "maximum": 1
+          },
+          "type": "Boolean"
+        }
+      ]
+    },
+    {
+      "name": "--tray",
+      "recursive": false,
+      "hidden": false,
+      "description": "Show the tray item: the running workbench in the notification area, with Open, Start at login and Quit. A launch from the Windows desktop shows it anyway; the Linux desktop entry passes this flag. [default: False]",
+      "arguments": [
+        {
+          "name": "TRAY",
           "required": false,
           "arity": {
             "minimum": 0,
@@ -667,7 +684,7 @@
           "name": "--schema",
           "recursive": false,
           "hidden": false,
-          "description": "Discover from a schema file instead of (or as well as) the server: a .proto, or an OpenAPI / Swagger .json / .yaml / .yml. Repeatable. The workbench's uploaded schemas are not read by the CLI — name the file here.",
+          "description": "Read a schema file instead of (or as well as) asking the server, in any format a loaded plugin imports: a compiled gRPC descriptor set (.protoset / .pb / .desc / .binpb, from `protoc --descriptor_set_out=api.protoset --include_imports`), GraphQL SDL, a WSDL, an OData EDMX model, an OpenAPI, AsyncAPI or OpenRPC document, or a .proto (names only, for `discover`). The format is read from the extension, and from the content where the extension does not settle it. Repeatable. The workbench's uploaded schemas are not read by the CLI — name the file here.",
           "arguments": [
             {
               "name": "SCHEMA",
@@ -767,7 +784,7 @@
           "name": "--schema",
           "recursive": false,
           "hidden": false,
-          "description": "Discover from a schema file instead of (or as well as) the server: a .proto, or an OpenAPI / Swagger .json / .yaml / .yml. Repeatable. The workbench's uploaded schemas are not read by the CLI — name the file here.",
+          "description": "Read a schema file instead of (or as well as) asking the server, in any format a loaded plugin imports: a compiled gRPC descriptor set (.protoset / .pb / .desc / .binpb, from `protoc --descriptor_set_out=api.protoset --include_imports`), GraphQL SDL, a WSDL, an OData EDMX model, an OpenAPI, AsyncAPI or OpenRPC document, or a .proto (names only, for `discover`). The format is read from the extension, and from the content where the extension does not settle it. Repeatable. The workbench's uploaded schemas are not read by the CLI — name the file here.",
           "arguments": [
             {
               "name": "SCHEMA",
@@ -867,7 +884,7 @@
           "name": "--schema",
           "recursive": false,
           "hidden": false,
-          "description": "Discover from a schema file instead of (or as well as) the server: a .proto, or an OpenAPI / Swagger .json / .yaml / .yml. Repeatable. The workbench's uploaded schemas are not read by the CLI — name the file here.",
+          "description": "Read a schema file instead of (or as well as) asking the server, in any format a loaded plugin imports: a compiled gRPC descriptor set (.protoset / .pb / .desc / .binpb, from `protoc --descriptor_set_out=api.protoset --include_imports`), GraphQL SDL, a WSDL, an OData EDMX model, an OpenAPI, AsyncAPI or OpenRPC document, or a .proto (names only, for `discover`). The format is read from the extension, and from the content where the extension does not settle it. Repeatable. The workbench's uploaded schemas are not read by the CLI — name the file here.",
           "arguments": [
             {
               "name": "SCHEMA",
@@ -898,6 +915,91 @@
       "name": "call",
       "description": "Invoke a method on any loaded protocol plugin (grpcurl-style). Pin the plugin with `--protocol` or the `protocol@url` form; add `--stream` to follow a server-streaming, SSE, WebSocket or broker subscription.",
       "options": [
+        {
+          "name": "--workspace-id",
+          "recursive": false,
+          "hidden": false,
+          "description": "Run the method with the pre-request and post-response scripts the workbench saved in this workspace (its id; `bowire workspace list`). Default: Bowire:Call:WorkspaceId.",
+          "arguments": [
+            {
+              "name": "WORKSPACE_ID",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--pre-script",
+          "recursive": false,
+          "hidden": false,
+          "description": "A pre-request script file to run instead of the workspace's.",
+          "arguments": [
+            {
+              "name": "PRE_SCRIPT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--post-script",
+          "recursive": false,
+          "hidden": false,
+          "description": "A post-response script file to run instead of the workspace's.",
+          "arguments": [
+            {
+              "name": "POST_SCRIPT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--no-scripts",
+          "recursive": false,
+          "hidden": false,
+          "description": "Run the call without any script. [default: False]",
+          "arguments": [
+            {
+              "name": "NO_SCRIPTS",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--deadline-ms",
+          "recursive": false,
+          "hidden": false,
+          "description": "The call's deadline in milliseconds; when it expires the call ends with DEADLINE_EXCEEDED. Default: none (Bowire:Cli:DeadlineMs).",
+          "arguments": [
+            {
+              "name": "DEADLINE_MS",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "Int32"
+            }
+          ]
+        },
         {
           "name": "--url",
           "recursive": false,
@@ -1155,7 +1257,7 @@
           "name": "--schema",
           "recursive": false,
           "hidden": false,
-          "description": "Discover from a schema file instead of (or as well as) the server: a .proto, or an OpenAPI / Swagger .json / .yaml / .yml. Repeatable. The workbench's uploaded schemas are not read by the CLI — name the file here.",
+          "description": "Read a schema file instead of (or as well as) asking the server, in any format a loaded plugin imports: a compiled gRPC descriptor set (.protoset / .pb / .desc / .binpb, from `protoc --descriptor_set_out=api.protoset --include_imports`), GraphQL SDL, a WSDL, an OData EDMX model, an OpenAPI, AsyncAPI or OpenRPC document, or a .proto (names only, for `discover`). The format is read from the extension, and from the content where the extension does not settle it. Repeatable. The workbench's uploaded schemas are not read by the CLI — name the file here.",
           "arguments": [
             {
               "name": "SCHEMA",
@@ -1790,7 +1892,7 @@
           "name": "--mock-config",
           "recursive": false,
           "hidden": false,
-          "description": "Path to a mock-configuration JSON (per-field response overrides refining a schema mock).",
+          "description": "Path to a mock-configuration JSON: per-field response overrides, rules and an auth gate refining a mock, and data buckets with CRUD routes, which on their own are a mock too.",
           "arguments": [
             {
               "name": "MOCK_CONFIG",
@@ -1800,6 +1902,40 @@
                 "maximum": 1
               },
               "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--derive-buckets",
+          "recursive": false,
+          "hidden": false,
+          "description": "Derive a bucket and a CRUD route for every resource the OpenAPI schema (--schema) makes obvious: a collection path and an item path under it with an id parameter, over the same shape. Seeded with records of that shape; buckets and routes in --mock-config win on a name or path. [default: False]",
+          "arguments": [
+            {
+              "name": "DERIVE_BUCKETS",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--seed",
+          "recursive": false,
+          "hidden": false,
+          "description": "Make generated response values reproducible: {{uuid}}, {{random}} and {{faker.*}} follow from this number and the request, so the same request gets the same answer on every run. Wins over the seed of --mock-config.",
+          "arguments": [
+            {
+              "name": "SEED",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "Int64"
             }
           ]
         },
@@ -2616,7 +2752,7 @@
           "name": "--data",
           "recursive": false,
           "hidden": false,
-          "description": "A CSV (header row names the columns) or JSON (array of objects) data set: the collection runs once per row, the row's columns bound as variables over the environment. {{iteration}} and {{iterationCount}} are set in every run. Test collections only.",
+          "description": "A CSV (header row names the columns) or JSON (array of objects) data set: the collection or flow runs once per row, the row's columns bound as variables over the environment. {{iteration}} and {{iterationCount}} are set in every run. With --workspace or --workspace-id every flow runs once per row.",
           "arguments": [
             {
               "name": "DATA",
@@ -2645,6 +2781,40 @@
               "type": "Boolean"
             }
           ]
+        },
+        {
+          "name": "--app-browser",
+          "recursive": false,
+          "hidden": false,
+          "description": "Where a flow step's MCP App runs: 'headless' (a browser without a window, for CI) or 'headed' (a visible window). Needs Chrome, Edge or Chromium, or Bowire:Browser:Path. [default: headless]",
+          "arguments": [
+            {
+              "name": "APP_BROWSER",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--schema",
+          "recursive": false,
+          "hidden": false,
+          "description": "Read a schema file instead of (or as well as) asking the server, in any format a loaded plugin imports: a compiled gRPC descriptor set (.protoset / .pb / .desc / .binpb, from `protoc --descriptor_set_out=api.protoset --include_imports`), GraphQL SDL, a WSDL, an OData EDMX model, an OpenAPI, AsyncAPI or OpenRPC document, or a .proto (names only, for `discover`). The format is read from the extension, and from the content where the extension does not settle it. Repeatable. The workbench's uploaded schemas are not read by the CLI — name the file here.",
+          "arguments": [
+            {
+              "name": "SCHEMA",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 100000
+              },
+              "type": "String[]"
+            }
+          ]
         }
       ],
       "arguments": [
@@ -2662,7 +2832,7 @@
     },
     {
       "name": "import",
-      "description": "Import an Insomnia export, a Bruno collection or .http files as a Bowire workspace (#674); `import har` converts a HAR trace into a recording.",
+      "description": "Import an Insomnia or Yaak export, a Bruno collection or .http files as a Bowire workspace (#674, #939); `import har` converts a HAR trace into a recording.",
       "options": [
         {
           "name": "--format",
@@ -2725,7 +2895,7 @@
       "arguments": [
         {
           "name": "PATH",
-          "description": "An Insomnia export (v4 JSON/YAML or v5 YAML), a Bruno collection directory (.bru files or OpenCollection YAML) or a bundled OpenCollection file, or a .http file or a directory of them with http-client.env.json.",
+          "description": "An Insomnia export (v4 JSON/YAML or v5 YAML), a Yaak export (JSON), a Bruno collection directory (.bru files or OpenCollection YAML) or a bundled OpenCollection file, or a .http file or a directory of them with http-client.env.json.",
           "required": false,
           "arity": {
             "minimum": 0,
@@ -3186,6 +3356,23 @@
                 "maximum": 1
               },
               "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--allow-self-signed-upstream",
+          "recursive": false,
+          "hidden": false,
+          "description": "Accept the upstream's TLS cert without chain validation. Useful when fronting a dev-mode service with a self-signed cert. Off by default. [default: False]",
+          "arguments": [
+            {
+              "name": "ALLOW_SELF_SIGNED_UPSTREAM",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
             }
           ]
         }
@@ -4013,19 +4200,39 @@
     },
     {
       "name": "scaffold",
-      "description": "Scaffold a CRUD service from a sentence or a spec: schema (OpenAPI or .proto), a runnable C# stub, a workbench collection and a smoke test.",
+      "description": "Scaffold a CRUD service from a sentence or a spec: schema (OpenAPI, .proto or GraphQL SDL), a runnable stub (C#, Go, Node, Python or Rust), a workbench collection and a smoke test.",
       "options": [
         {
           "name": "--protocol",
           "recursive": false,
           "hidden": false,
-          "description": "rest or grpc. Overrides what the sentence says; REST when neither says.",
+          "description": "rest, grpc or graphql. Overrides what the sentence says; REST when neither says.",
           "aliases": [
             "-p"
           ],
           "arguments": [
             {
               "name": "PROTOCOL",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--language",
+          "recursive": false,
+          "hidden": false,
+          "description": "The stub's language: csharp (default), go, node, python or rust. Overrides what the sentence or the spec says.",
+          "aliases": [
+            "-l"
+          ],
+          "arguments": [
+            {
+              "name": "LANGUAGE",
               "required": true,
               "arity": {
                 "minimum": 1,
@@ -5423,6 +5630,91 @@
                   "type": "String"
                 }
               ]
+            },
+            {
+              "name": "--metric",
+              "recursive": false,
+              "hidden": false,
+              "description": "Declare a value each response reports, as name=expression: tokens-out=usage.completion_tokens, cost=usage.prompt_tokens * rate.input + usage.completion_tokens * rate.output. Repeatable; thresholds read it as name-sum, name-p95 ….",
+              "arguments": [
+                {
+                  "name": "METRIC",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 100000
+                  },
+                  "type": "String[]"
+                }
+              ]
+            },
+            {
+              "name": "--price-profile",
+              "recursive": false,
+              "hidden": false,
+              "description": "The price profile whose rates rate.name in a --metric reads, from Bowire:Benchmark:PriceProfiles. The rates are recorded with the run.",
+              "arguments": [
+                {
+                  "name": "PRICE_PROFILE",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--target",
+              "recursive": false,
+              "hidden": false,
+              "description": "A named target, name=protocol@url (e.g. gpt-4o=rest@https://gw.internal/v1). Repeatable: each target is measured on its own, thresholds apply per target, and a comparison table follows. Replaces -url.",
+              "arguments": [
+                {
+                  "name": "TARGET",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 100000
+                  },
+                  "type": "String[]"
+                }
+              ]
+            },
+            {
+              "name": "--target-data",
+              "recursive": false,
+              "hidden": false,
+              "description": "The request body for one target, name=<json or @file>, where it differs from -d (e.g. the model field).",
+              "arguments": [
+                {
+                  "name": "TARGET_DATA",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 100000
+                  },
+                  "type": "String[]"
+                }
+              ]
+            },
+            {
+              "name": "--target-price-profile",
+              "recursive": false,
+              "hidden": false,
+              "description": "The price profile for one target, name=profile, where it differs from --price-profile.",
+              "arguments": [
+                {
+                  "name": "TARGET_PRICE_PROFILE",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 100000
+                  },
+                  "type": "String[]"
+                }
+              ]
             }
           ],
           "arguments": [
@@ -5667,6 +5959,40 @@
                       "type": "String[]"
                     }
                   ]
+                },
+                {
+                  "name": "--metric",
+                  "recursive": false,
+                  "hidden": false,
+                  "description": "Declare a value each response reports, as name=expression: tokens-out=usage.completion_tokens, cost=usage.prompt_tokens * rate.input + usage.completion_tokens * rate.output. Repeatable; thresholds read it as name-sum, name-p95 ….",
+                  "arguments": [
+                    {
+                      "name": "METRIC",
+                      "required": true,
+                      "arity": {
+                        "minimum": 1,
+                        "maximum": 100000
+                      },
+                      "type": "String[]"
+                    }
+                  ]
+                },
+                {
+                  "name": "--price-profile",
+                  "recursive": false,
+                  "hidden": false,
+                  "description": "The price profile whose rates rate.name in a --metric reads, from Bowire:Benchmark:PriceProfiles. The rates are recorded with the run.",
+                  "arguments": [
+                    {
+                      "name": "PRICE_PROFILE",
+                      "required": true,
+                      "arity": {
+                        "minimum": 1,
+                        "maximum": 1
+                      },
+                      "type": "String"
+                    }
+                  ]
                 }
               ],
               "arguments": [
@@ -5729,6 +6055,271 @@
                   "type": "String"
                 }
               ]
+            }
+          ]
+        },
+        {
+          "name": "hold",
+          "description": "Hold connections open for a duration and report what became of them: lifetime, chunks, gaps, and whether each was closed by us, by the peer, failed or timed out (WebSocket, SSE, server streams).",
+          "options": [
+            {
+              "name": "-url",
+              "recursive": false,
+              "hidden": false,
+              "description": "Target server URL. Accepts the `protocol@url` hint form (e.g. rest@http://localhost:6000).",
+              "aliases": [
+                "--url"
+              ],
+              "arguments": [
+                {
+                  "name": "URL",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--protocol",
+              "recursive": false,
+              "hidden": false,
+              "description": "Protocol plugin id (rest, grpc, graphql, …). Overrides a `protocol@url` prefix.",
+              "arguments": [
+                {
+                  "name": "PROTOCOL",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "-d",
+              "recursive": false,
+              "hidden": false,
+              "description": "The stream's request, or the first message sent on a channel. Inline JSON or @file.",
+              "aliases": [
+                "--data"
+              ],
+              "arguments": [
+                {
+                  "name": "D",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "-H",
+              "recursive": false,
+              "hidden": false,
+              "description": "Metadata header \"key: value\". Repeatable.",
+              "arguments": [
+                {
+                  "name": "H",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 100000
+                  },
+                  "type": "String[]"
+                }
+              ]
+            },
+            {
+              "name": "-n",
+              "recursive": false,
+              "hidden": false,
+              "description": "How many connections to hold at once. [default: 10]",
+              "aliases": [
+                "--connections"
+              ],
+              "arguments": [
+                {
+                  "name": "N",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "Int32"
+                }
+              ]
+            },
+            {
+              "name": "--duration",
+              "recursive": false,
+              "hidden": false,
+              "description": "How long to hold them, e.g. 30s, 5m, 1h. [default: 60s]",
+              "arguments": [
+                {
+                  "name": "DURATION",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--quiet-after",
+              "recursive": false,
+              "hidden": false,
+              "description": "A connection held to the end but silent this long is reported as quiet (open, not dropped). 0 turns it off. [default: 10s]",
+              "arguments": [
+                {
+                  "name": "QUIET_AFTER",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--first-chunk-timeout",
+              "recursive": false,
+              "hidden": false,
+              "description": "Give up on a connection that sends nothing within this time (reported as timeout). Default: wait for the whole hold.",
+              "arguments": [
+                {
+                  "name": "FIRST_CHUNK_TIMEOUT",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--reconnect",
+              "recursive": false,
+              "hidden": false,
+              "description": "Replace a connection that ends early, so the hold keeps its count open; reconnects are reported. [default: False]",
+              "arguments": [
+                {
+                  "name": "RECONNECT",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
+            },
+            {
+              "name": "--max-reconnects",
+              "recursive": false,
+              "hidden": false,
+              "description": "The most replacements per connection. [default: 10]",
+              "arguments": [
+                {
+                  "name": "MAX_RECONNECTS",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "Int32"
+                }
+              ]
+            },
+            {
+              "name": "--transport",
+              "recursive": false,
+              "hidden": false,
+              "description": "stream (SSE, a server stream) or channel (WebSocket, a duplex call). Default: from discovery.",
+              "arguments": [
+                {
+                  "name": "TRANSPORT",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--threshold",
+              "recursive": false,
+              "hidden": false,
+              "description": "Budget the hold must satisfy, e.g. \"survival > 0.95\", \"lifetime-p50 > 300\" (seconds), \"dropped < 1\", \"gap-p95 < 2000\" (ms). Repeatable.",
+              "arguments": [
+                {
+                  "name": "THRESHOLD",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 100000
+                  },
+                  "type": "String[]"
+                }
+              ]
+            },
+            {
+              "name": "--fail-on-threshold",
+              "recursive": false,
+              "hidden": false,
+              "description": "Exit non-zero when any threshold is breached (CI gate). [default: False]",
+              "arguments": [
+                {
+                  "name": "FAIL_ON_THRESHOLD",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
+            },
+            {
+              "name": "--k6-summary",
+              "recursive": false,
+              "hidden": false,
+              "description": "Write the run as k6-summary JSON to this path — same shape the workbench exports, thresholds included.",
+              "arguments": [
+                {
+                  "name": "K6_SUMMARY",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            }
+          ],
+          "arguments": [
+            {
+              "name": "TARGET",
+              "description": "service/method to call, e.g. Weather/getCurrent.",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
             }
           ]
         }
@@ -6004,6 +6595,491 @@
       ]
     },
     {
+      "name": "forget",
+      "description": "Forget a method a protocol plugin learned from traffic (a Socket.IO event), for a name the server no longer uses. A running workbench stops listing it at once.",
+      "options": [
+        {
+          "name": "--workspace",
+          "recursive": false,
+          "hidden": false,
+          "description": "The workspace whose learned methods change (required).",
+          "arguments": [
+            {
+              "name": "WORKSPACE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--storage-root",
+          "recursive": false,
+          "hidden": false,
+          "description": "A git-backed workspace's checkout, when it has one (an absolute path).",
+          "arguments": [
+            {
+              "name": "STORAGE_ROOT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        }
+      ],
+      "arguments": [
+        {
+          "name": "PROTOCOL",
+          "description": "The plugin's protocol id, e.g. socketio.",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          },
+          "type": "String"
+        },
+        {
+          "name": "URL",
+          "description": "The server URL the method was learned on, as discovery reported it.",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          },
+          "type": "String"
+        },
+        {
+          "name": "SERVICE",
+          "description": "The method's service, as discovery listed it.",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          },
+          "type": "String"
+        },
+        {
+          "name": "METHOD",
+          "description": "The method's name, as discovery listed it.",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          },
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "name": "mock-data",
+      "description": "Read and change the data of a running mock: its buckets and CRUD routes. Talks to the mock's control surface, so the mock runs with --control-token.",
+      "commands": [
+        {
+          "name": "buckets",
+          "description": "List the buckets with their id property, kind and how many records each holds now.",
+          "options": [
+            {
+              "name": "--url",
+              "recursive": false,
+              "hidden": false,
+              "description": "The running mock's URL (default: Bowire:MockData:Url, else http://localhost and the mock's port). [default: http://localhost:6000]",
+              "arguments": [
+                {
+                  "name": "URL",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--control-token",
+              "recursive": false,
+              "hidden": false,
+              "description": "The token the mock was started with (--control-token). Default: Bowire:Mock:ControlToken.",
+              "arguments": [
+                {
+                  "name": "CONTROL_TOKEN",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "get",
+          "description": "Print a bucket's content as it is now.",
+          "options": [
+            {
+              "name": "--url",
+              "recursive": false,
+              "hidden": false,
+              "description": "The running mock's URL (default: Bowire:MockData:Url, else http://localhost and the mock's port). [default: http://localhost:6000]",
+              "arguments": [
+                {
+                  "name": "URL",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--control-token",
+              "recursive": false,
+              "hidden": false,
+              "description": "The token the mock was started with (--control-token). Default: Bowire:Mock:ControlToken.",
+              "arguments": [
+                {
+                  "name": "CONTROL_TOKEN",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            }
+          ],
+          "arguments": [
+            {
+              "name": "BUCKET",
+              "description": "The bucket's name in the mock configuration.",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "set",
+          "description": "Replace a bucket's content with a JSON file: an array of records, or one object for an object bucket.",
+          "options": [
+            {
+              "name": "--file",
+              "recursive": false,
+              "hidden": false,
+              "description": "JSON file with the new content.",
+              "arguments": [
+                {
+                  "name": "FILE",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--url",
+              "recursive": false,
+              "hidden": false,
+              "description": "The running mock's URL (default: Bowire:MockData:Url, else http://localhost and the mock's port). [default: http://localhost:6000]",
+              "arguments": [
+                {
+                  "name": "URL",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--control-token",
+              "recursive": false,
+              "hidden": false,
+              "description": "The token the mock was started with (--control-token). Default: Bowire:Mock:ControlToken.",
+              "arguments": [
+                {
+                  "name": "CONTROL_TOKEN",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            }
+          ],
+          "arguments": [
+            {
+              "name": "BUCKET",
+              "description": "The bucket's name in the mock configuration.",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "reset",
+          "description": "Put a bucket back to its seed, or every bucket when none is named.",
+          "options": [
+            {
+              "name": "--url",
+              "recursive": false,
+              "hidden": false,
+              "description": "The running mock's URL (default: Bowire:MockData:Url, else http://localhost and the mock's port). [default: http://localhost:6000]",
+              "arguments": [
+                {
+                  "name": "URL",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--control-token",
+              "recursive": false,
+              "hidden": false,
+              "description": "The token the mock was started with (--control-token). Default: Bowire:Mock:ControlToken.",
+              "arguments": [
+                {
+                  "name": "CONTROL_TOKEN",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            }
+          ],
+          "arguments": [
+            {
+              "name": "BUCKET",
+              "description": "The bucket to reset; leave it out to reset every bucket.",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "routes",
+          "description": "List the CRUD routes and whether each is on.",
+          "options": [
+            {
+              "name": "--url",
+              "recursive": false,
+              "hidden": false,
+              "description": "The running mock's URL (default: Bowire:MockData:Url, else http://localhost and the mock's port). [default: http://localhost:6000]",
+              "arguments": [
+                {
+                  "name": "URL",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--control-token",
+              "recursive": false,
+              "hidden": false,
+              "description": "The token the mock was started with (--control-token). Default: Bowire:Mock:ControlToken.",
+              "arguments": [
+                {
+                  "name": "CONTROL_TOKEN",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "enable",
+          "description": "Switch a CRUD route on again.",
+          "options": [
+            {
+              "name": "--url",
+              "recursive": false,
+              "hidden": false,
+              "description": "The running mock's URL (default: Bowire:MockData:Url, else http://localhost and the mock's port). [default: http://localhost:6000]",
+              "arguments": [
+                {
+                  "name": "URL",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--control-token",
+              "recursive": false,
+              "hidden": false,
+              "description": "The token the mock was started with (--control-token). Default: Bowire:Mock:ControlToken.",
+              "arguments": [
+                {
+                  "name": "CONTROL_TOKEN",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            }
+          ],
+          "arguments": [
+            {
+              "name": "PATH",
+              "description": "The CRUD route's path, as in the mock configuration (e.g. /api/todos).",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "disable",
+          "description": "Switch a CRUD route off: its requests go on to the recording or schema.",
+          "options": [
+            {
+              "name": "--url",
+              "recursive": false,
+              "hidden": false,
+              "description": "The running mock's URL (default: Bowire:MockData:Url, else http://localhost and the mock's port). [default: http://localhost:6000]",
+              "arguments": [
+                {
+                  "name": "URL",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--control-token",
+              "recursive": false,
+              "hidden": false,
+              "description": "The token the mock was started with (--control-token). Default: Bowire:Mock:ControlToken.",
+              "arguments": [
+                {
+                  "name": "CONTROL_TOKEN",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            }
+          ],
+          "arguments": [
+            {
+              "name": "PATH",
+              "description": "The CRUD route's path, as in the mock configuration (e.g. /api/todos).",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "reload",
+          "description": "Read the buckets and CRUD routes of the mock's --mock-config file again. Unchanged buckets keep their data.",
+          "options": [
+            {
+              "name": "--url",
+              "recursive": false,
+              "hidden": false,
+              "description": "The running mock's URL (default: Bowire:MockData:Url, else http://localhost and the mock's port). [default: http://localhost:6000]",
+              "arguments": [
+                {
+                  "name": "URL",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--control-token",
+              "recursive": false,
+              "hidden": false,
+              "description": "The token the mock was started with (--control-token). Default: Bowire:Mock:ControlToken.",
+              "arguments": [
+                {
+                  "name": "CONTROL_TOKEN",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "project",
       "description": "Work with the checked-in .bowire/project.json manifest (#172) — the version-controlled pointer to a repo's sources, suites, security config, and rules. `show` auto-discovers and prints it; `validate` schema-checks it.",
       "commands": [
@@ -6065,7 +7141,7 @@
               "name": "--check",
               "recursive": false,
               "hidden": false,
-              "description": "Instead of scaffolding, read this catalogue and report keys it is missing, keys English does not have, and values left empty. Exits non-zero when anything is off, so CI can run it.",
+              "description": "Instead of scaffolding, read this catalogue and report keys it is missing, keys English does not have, values left empty, and placeholders or plural/select branches that differ from what the locale needs. Exits non-zero when anything is off, so CI can run it.",
               "arguments": [
                 {
                   "name": "CHECK",
@@ -6479,19 +7555,19 @@
           ]
         },
         {
-          "name": "--grpc-descriptor-set",
+          "name": "--schema",
           "recursive": false,
           "hidden": false,
-          "description": "Path to a compiled gRPC descriptor set (`protoc --descriptor_set_out=api.protoset --include_imports`). Lets the gRPC checks run against a server with Server Reflection disabled — the recommended production state, which until now left the transport-authentication check with no method to call. The set names what to test; it is never treated as evidence of what the server exposes, and it is stripped before anything reaches the wire.",
+          "description": "Path to a compiled gRPC descriptor set (`protoc --descriptor_set_out=api.protoset --include_imports`; .protoset / .pb / .desc / .binpb). Repeatable. Lets the gRPC checks run against a server with Server Reflection disabled — the recommended production state, which otherwise leaves the transport-authentication check with no method to call. The set names what to test; it is never treated as evidence of what the server exposes, and it is stripped before anything reaches the wire.",
           "arguments": [
             {
-              "name": "GRPC_DESCRIPTOR_SET",
+              "name": "SCHEMA",
               "required": true,
               "arity": {
                 "minimum": 1,
-                "maximum": 1
+                "maximum": 100000
               },
-              "type": "String"
+              "type": "String[]"
             }
           ]
         },
@@ -7193,6 +8269,1484 @@
                     "maximum": 1
                   },
                   "type": "Int32"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "control",
+      "description": "Operate a cockpit without the panel: check it, hold a session on a host, set values, fly routes.",
+      "commands": [
+        {
+          "name": "check",
+          "description": "Dry run of Take control: bindings, methods, reachability, feeds and claims, one row each. Exit code 2 when a row has a problem.",
+          "options": [
+            {
+              "name": "--host",
+              "recursive": false,
+              "hidden": false,
+              "description": "A running Bowire host (http or https URL). Without it, the control services run in this process with the loaded plugins.",
+              "arguments": [
+                {
+                  "name": "HOST",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--token",
+              "recursive": false,
+              "hidden": false,
+              "description": "A secret reference to the token a host that signs users in expects, such as {{vault.secret/bowire#token}}; never the token itself. Without it, Bowire:Control:Token applies.",
+              "arguments": [
+                {
+                  "name": "TOKEN",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--json",
+              "recursive": false,
+              "hidden": false,
+              "description": "Print the answer as JSON. [default: False]",
+              "arguments": [
+                {
+                  "name": "JSON",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
+            },
+            {
+              "name": "--url",
+              "recursive": false,
+              "hidden": false,
+              "description": "The target server, as the workbench names it (onboardapi://twin). Default: Bowire:ServerUrl.",
+              "aliases": [
+                "-u"
+              ],
+              "arguments": [
+                {
+                  "name": "URL",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--protocol",
+              "recursive": false,
+              "hidden": false,
+              "description": "The protocol plugin to use. Default: the one the server URL's scheme names.",
+              "arguments": [
+                {
+                  "name": "PROTOCOL",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--cockpit",
+              "recursive": false,
+              "hidden": false,
+              "description": "A saved cockpit, by name.",
+              "arguments": [
+                {
+                  "name": "COCKPIT",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--preset",
+              "recursive": false,
+              "hidden": false,
+              "description": "A plugin's preset, as PLUGIN/ID or ID.",
+              "arguments": [
+                {
+                  "name": "PRESET",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--workspace",
+              "recursive": false,
+              "hidden": false,
+              "description": "The workspace whose cockpits and default to use.",
+              "arguments": [
+                {
+                  "name": "WORKSPACE",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "open",
+          "description": "Open a session the host holds (needs --host) and print its id, for --session in later commands.",
+          "options": [
+            {
+              "name": "--host",
+              "recursive": false,
+              "hidden": false,
+              "description": "A running Bowire host (http or https URL). Without it, the control services run in this process with the loaded plugins.",
+              "arguments": [
+                {
+                  "name": "HOST",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--token",
+              "recursive": false,
+              "hidden": false,
+              "description": "A secret reference to the token a host that signs users in expects, such as {{vault.secret/bowire#token}}; never the token itself. Without it, Bowire:Control:Token applies.",
+              "arguments": [
+                {
+                  "name": "TOKEN",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--json",
+              "recursive": false,
+              "hidden": false,
+              "description": "Print the answer as JSON. [default: False]",
+              "arguments": [
+                {
+                  "name": "JSON",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
+            },
+            {
+              "name": "--url",
+              "recursive": false,
+              "hidden": false,
+              "description": "The target server, as the workbench names it (onboardapi://twin). Default: Bowire:ServerUrl.",
+              "aliases": [
+                "-u"
+              ],
+              "arguments": [
+                {
+                  "name": "URL",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--protocol",
+              "recursive": false,
+              "hidden": false,
+              "description": "The protocol plugin to use. Default: the one the server URL's scheme names.",
+              "arguments": [
+                {
+                  "name": "PROTOCOL",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--cockpit",
+              "recursive": false,
+              "hidden": false,
+              "description": "A saved cockpit, by name.",
+              "arguments": [
+                {
+                  "name": "COCKPIT",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--preset",
+              "recursive": false,
+              "hidden": false,
+              "description": "A plugin's preset, as PLUGIN/ID or ID.",
+              "arguments": [
+                {
+                  "name": "PRESET",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--workspace",
+              "recursive": false,
+              "hidden": false,
+              "description": "The workspace whose cockpits and default to use.",
+              "arguments": [
+                {
+                  "name": "WORKSPACE",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "take",
+          "description": "Take control in the session. Exit code 2 when refused.",
+          "options": [
+            {
+              "name": "--host",
+              "recursive": false,
+              "hidden": false,
+              "description": "A running Bowire host (http or https URL). Without it, the control services run in this process with the loaded plugins.",
+              "arguments": [
+                {
+                  "name": "HOST",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--token",
+              "recursive": false,
+              "hidden": false,
+              "description": "A secret reference to the token a host that signs users in expects, such as {{vault.secret/bowire#token}}; never the token itself. Without it, Bowire:Control:Token applies.",
+              "arguments": [
+                {
+                  "name": "TOKEN",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--json",
+              "recursive": false,
+              "hidden": false,
+              "description": "Print the answer as JSON. [default: False]",
+              "arguments": [
+                {
+                  "name": "JSON",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
+            },
+            {
+              "name": "--session",
+              "recursive": false,
+              "hidden": false,
+              "description": "A session the host holds, as open printed it. Default: Bowire:Control:Session.",
+              "arguments": [
+                {
+                  "name": "SESSION",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--take-over",
+              "recursive": false,
+              "hidden": false,
+              "description": "Take the target from the sessions that hold it (administrators only). [default: False]",
+              "arguments": [
+                {
+                  "name": "TAKE_OVER",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "set",
+          "description": "Send a value on a binding. With --session the host holds it; without, this command takes control, holds the value and lets go.",
+          "options": [
+            {
+              "name": "--host",
+              "recursive": false,
+              "hidden": false,
+              "description": "A running Bowire host (http or https URL). Without it, the control services run in this process with the loaded plugins.",
+              "arguments": [
+                {
+                  "name": "HOST",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--token",
+              "recursive": false,
+              "hidden": false,
+              "description": "A secret reference to the token a host that signs users in expects, such as {{vault.secret/bowire#token}}; never the token itself. Without it, Bowire:Control:Token applies.",
+              "arguments": [
+                {
+                  "name": "TOKEN",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--json",
+              "recursive": false,
+              "hidden": false,
+              "description": "Print the answer as JSON. [default: False]",
+              "arguments": [
+                {
+                  "name": "JSON",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
+            },
+            {
+              "name": "--url",
+              "recursive": false,
+              "hidden": false,
+              "description": "The target server, as the workbench names it (onboardapi://twin). Default: Bowire:ServerUrl.",
+              "aliases": [
+                "-u"
+              ],
+              "arguments": [
+                {
+                  "name": "URL",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--protocol",
+              "recursive": false,
+              "hidden": false,
+              "description": "The protocol plugin to use. Default: the one the server URL's scheme names.",
+              "arguments": [
+                {
+                  "name": "PROTOCOL",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--cockpit",
+              "recursive": false,
+              "hidden": false,
+              "description": "A saved cockpit, by name.",
+              "arguments": [
+                {
+                  "name": "COCKPIT",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--preset",
+              "recursive": false,
+              "hidden": false,
+              "description": "A plugin's preset, as PLUGIN/ID or ID.",
+              "arguments": [
+                {
+                  "name": "PRESET",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--workspace",
+              "recursive": false,
+              "hidden": false,
+              "description": "The workspace whose cockpits and default to use.",
+              "arguments": [
+                {
+                  "name": "WORKSPACE",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--session",
+              "recursive": false,
+              "hidden": false,
+              "description": "A session the host holds, as open printed it. Default: Bowire:Control:Session.",
+              "arguments": [
+                {
+                  "name": "SESSION",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--hold",
+              "recursive": false,
+              "hidden": false,
+              "description": "How long a dead-man binding keeps the value before neutral, in milliseconds. 0 or none: Bowire:Control:MaxHoldMs; more is capped at it.",
+              "arguments": [
+                {
+                  "name": "HOLD",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "Int32"
+                }
+              ]
+            }
+          ],
+          "arguments": [
+            {
+              "name": "BINDING",
+              "description": "The binding's id.",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            },
+            {
+              "name": "VALUE",
+              "description": "The value, in the binding's range (it is clamped).",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "fly",
+          "description": "Fly a route to the coordinates given. With --session the host flies it; without, this command takes control and follows the route until it ends (Ctrl+C aborts).",
+          "options": [
+            {
+              "name": "--host",
+              "recursive": false,
+              "hidden": false,
+              "description": "A running Bowire host (http or https URL). Without it, the control services run in this process with the loaded plugins.",
+              "arguments": [
+                {
+                  "name": "HOST",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--token",
+              "recursive": false,
+              "hidden": false,
+              "description": "A secret reference to the token a host that signs users in expects, such as {{vault.secret/bowire#token}}; never the token itself. Without it, Bowire:Control:Token applies.",
+              "arguments": [
+                {
+                  "name": "TOKEN",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--json",
+              "recursive": false,
+              "hidden": false,
+              "description": "Print the answer as JSON. [default: False]",
+              "arguments": [
+                {
+                  "name": "JSON",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
+            },
+            {
+              "name": "--url",
+              "recursive": false,
+              "hidden": false,
+              "description": "The target server, as the workbench names it (onboardapi://twin). Default: Bowire:ServerUrl.",
+              "aliases": [
+                "-u"
+              ],
+              "arguments": [
+                {
+                  "name": "URL",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--protocol",
+              "recursive": false,
+              "hidden": false,
+              "description": "The protocol plugin to use. Default: the one the server URL's scheme names.",
+              "arguments": [
+                {
+                  "name": "PROTOCOL",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--cockpit",
+              "recursive": false,
+              "hidden": false,
+              "description": "A saved cockpit, by name.",
+              "arguments": [
+                {
+                  "name": "COCKPIT",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--preset",
+              "recursive": false,
+              "hidden": false,
+              "description": "A plugin's preset, as PLUGIN/ID or ID.",
+              "arguments": [
+                {
+                  "name": "PRESET",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--workspace",
+              "recursive": false,
+              "hidden": false,
+              "description": "The workspace whose cockpits and default to use.",
+              "arguments": [
+                {
+                  "name": "WORKSPACE",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--session",
+              "recursive": false,
+              "hidden": false,
+              "description": "A session the host holds, as open printed it. Default: Bowire:Control:Session.",
+              "arguments": [
+                {
+                  "name": "SESSION",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--to",
+              "recursive": false,
+              "hidden": false,
+              "description": "A waypoint as LAT,LON or LAT,LON,ALT (degrees, metres; a point for decimals). Repeat for a route.",
+              "arguments": [
+                {
+                  "name": "TO",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 100000
+                  },
+                  "type": "String[]"
+                }
+              ]
+            },
+            {
+              "name": "--element",
+              "recursive": false,
+              "hidden": false,
+              "description": "The element whose route to fly or abort. Default: the cockpit's one element with a route.",
+              "arguments": [
+                {
+                  "name": "ELEMENT",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "pause",
+          "description": "Hold the session's route: neutral on its guidance, the active waypoint kept.",
+          "options": [
+            {
+              "name": "--host",
+              "recursive": false,
+              "hidden": false,
+              "description": "A running Bowire host (http or https URL). Without it, the control services run in this process with the loaded plugins.",
+              "arguments": [
+                {
+                  "name": "HOST",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--token",
+              "recursive": false,
+              "hidden": false,
+              "description": "A secret reference to the token a host that signs users in expects, such as {{vault.secret/bowire#token}}; never the token itself. Without it, Bowire:Control:Token applies.",
+              "arguments": [
+                {
+                  "name": "TOKEN",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--json",
+              "recursive": false,
+              "hidden": false,
+              "description": "Print the answer as JSON. [default: False]",
+              "arguments": [
+                {
+                  "name": "JSON",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
+            },
+            {
+              "name": "--session",
+              "recursive": false,
+              "hidden": false,
+              "description": "A session the host holds, as open printed it. Default: Bowire:Control:Session.",
+              "arguments": [
+                {
+                  "name": "SESSION",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "resume",
+          "description": "Fly the session's route on from the active waypoint.",
+          "options": [
+            {
+              "name": "--host",
+              "recursive": false,
+              "hidden": false,
+              "description": "A running Bowire host (http or https URL). Without it, the control services run in this process with the loaded plugins.",
+              "arguments": [
+                {
+                  "name": "HOST",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--token",
+              "recursive": false,
+              "hidden": false,
+              "description": "A secret reference to the token a host that signs users in expects, such as {{vault.secret/bowire#token}}; never the token itself. Without it, Bowire:Control:Token applies.",
+              "arguments": [
+                {
+                  "name": "TOKEN",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--json",
+              "recursive": false,
+              "hidden": false,
+              "description": "Print the answer as JSON. [default: False]",
+              "arguments": [
+                {
+                  "name": "JSON",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
+            },
+            {
+              "name": "--session",
+              "recursive": false,
+              "hidden": false,
+              "description": "A session the host holds, as open printed it. Default: Bowire:Control:Session.",
+              "arguments": [
+                {
+                  "name": "SESSION",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "abort",
+          "description": "Stop the session's route; with --element and no route flown, abort the mission that element's device flies on its own.",
+          "options": [
+            {
+              "name": "--host",
+              "recursive": false,
+              "hidden": false,
+              "description": "A running Bowire host (http or https URL). Without it, the control services run in this process with the loaded plugins.",
+              "arguments": [
+                {
+                  "name": "HOST",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--token",
+              "recursive": false,
+              "hidden": false,
+              "description": "A secret reference to the token a host that signs users in expects, such as {{vault.secret/bowire#token}}; never the token itself. Without it, Bowire:Control:Token applies.",
+              "arguments": [
+                {
+                  "name": "TOKEN",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--json",
+              "recursive": false,
+              "hidden": false,
+              "description": "Print the answer as JSON. [default: False]",
+              "arguments": [
+                {
+                  "name": "JSON",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
+            },
+            {
+              "name": "--session",
+              "recursive": false,
+              "hidden": false,
+              "description": "A session the host holds, as open printed it. Default: Bowire:Control:Session.",
+              "arguments": [
+                {
+                  "name": "SESSION",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--element",
+              "recursive": false,
+              "hidden": false,
+              "description": "The element whose route to fly or abort. Default: the cockpit's one element with a route.",
+              "arguments": [
+                {
+                  "name": "ELEMENT",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "release",
+          "description": "Send neutral on the session's dead-man bindings; control is kept.",
+          "options": [
+            {
+              "name": "--host",
+              "recursive": false,
+              "hidden": false,
+              "description": "A running Bowire host (http or https URL). Without it, the control services run in this process with the loaded plugins.",
+              "arguments": [
+                {
+                  "name": "HOST",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--token",
+              "recursive": false,
+              "hidden": false,
+              "description": "A secret reference to the token a host that signs users in expects, such as {{vault.secret/bowire#token}}; never the token itself. Without it, Bowire:Control:Token applies.",
+              "arguments": [
+                {
+                  "name": "TOKEN",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--json",
+              "recursive": false,
+              "hidden": false,
+              "description": "Print the answer as JSON. [default: False]",
+              "arguments": [
+                {
+                  "name": "JSON",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
+            },
+            {
+              "name": "--session",
+              "recursive": false,
+              "hidden": false,
+              "description": "A session the host holds, as open printed it. Default: Bowire:Control:Session.",
+              "arguments": [
+                {
+                  "name": "SESSION",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "close",
+          "description": "Close the session: neutral when in control, then its channels close.",
+          "options": [
+            {
+              "name": "--host",
+              "recursive": false,
+              "hidden": false,
+              "description": "A running Bowire host (http or https URL). Without it, the control services run in this process with the loaded plugins.",
+              "arguments": [
+                {
+                  "name": "HOST",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--token",
+              "recursive": false,
+              "hidden": false,
+              "description": "A secret reference to the token a host that signs users in expects, such as {{vault.secret/bowire#token}}; never the token itself. Without it, Bowire:Control:Token applies.",
+              "arguments": [
+                {
+                  "name": "TOKEN",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--json",
+              "recursive": false,
+              "hidden": false,
+              "description": "Print the answer as JSON. [default: False]",
+              "arguments": [
+                {
+                  "name": "JSON",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
+            },
+            {
+              "name": "--session",
+              "recursive": false,
+              "hidden": false,
+              "description": "A session the host holds, as open printed it. Default: Bowire:Control:Session.",
+              "arguments": [
+                {
+                  "name": "SESSION",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "operate",
+          "description": "Operate the cockpit from the keyboard while this command runs: 1-9 pick a binding, Up/Down move it a tenth of its range, 0 sets it neutral, Space releases, t takes control again, q quits. Leaving sends neutral.",
+          "options": [
+            {
+              "name": "--host",
+              "recursive": false,
+              "hidden": false,
+              "description": "A running Bowire host (http or https URL). Without it, the control services run in this process with the loaded plugins.",
+              "arguments": [
+                {
+                  "name": "HOST",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--token",
+              "recursive": false,
+              "hidden": false,
+              "description": "A secret reference to the token a host that signs users in expects, such as {{vault.secret/bowire#token}}; never the token itself. Without it, Bowire:Control:Token applies.",
+              "arguments": [
+                {
+                  "name": "TOKEN",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--json",
+              "recursive": false,
+              "hidden": false,
+              "description": "Print the answer as JSON. [default: False]",
+              "arguments": [
+                {
+                  "name": "JSON",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
+            },
+            {
+              "name": "--url",
+              "recursive": false,
+              "hidden": false,
+              "description": "The target server, as the workbench names it (onboardapi://twin). Default: Bowire:ServerUrl.",
+              "aliases": [
+                "-u"
+              ],
+              "arguments": [
+                {
+                  "name": "URL",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--protocol",
+              "recursive": false,
+              "hidden": false,
+              "description": "The protocol plugin to use. Default: the one the server URL's scheme names.",
+              "arguments": [
+                {
+                  "name": "PROTOCOL",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--cockpit",
+              "recursive": false,
+              "hidden": false,
+              "description": "A saved cockpit, by name.",
+              "arguments": [
+                {
+                  "name": "COCKPIT",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--preset",
+              "recursive": false,
+              "hidden": false,
+              "description": "A plugin's preset, as PLUGIN/ID or ID.",
+              "arguments": [
+                {
+                  "name": "PRESET",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--workspace",
+              "recursive": false,
+              "hidden": false,
+              "description": "The workspace whose cockpits and default to use.",
+              "arguments": [
+                {
+                  "name": "WORKSPACE",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "state",
+          "description": "Show the session's state: control, reachability, values, readings, route. Without --session: the target's reachability and a first reading of each feed.",
+          "options": [
+            {
+              "name": "--host",
+              "recursive": false,
+              "hidden": false,
+              "description": "A running Bowire host (http or https URL). Without it, the control services run in this process with the loaded plugins.",
+              "arguments": [
+                {
+                  "name": "HOST",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--token",
+              "recursive": false,
+              "hidden": false,
+              "description": "A secret reference to the token a host that signs users in expects, such as {{vault.secret/bowire#token}}; never the token itself. Without it, Bowire:Control:Token applies.",
+              "arguments": [
+                {
+                  "name": "TOKEN",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--json",
+              "recursive": false,
+              "hidden": false,
+              "description": "Print the answer as JSON. [default: False]",
+              "arguments": [
+                {
+                  "name": "JSON",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
+            },
+            {
+              "name": "--url",
+              "recursive": false,
+              "hidden": false,
+              "description": "The target server, as the workbench names it (onboardapi://twin). Default: Bowire:ServerUrl.",
+              "aliases": [
+                "-u"
+              ],
+              "arguments": [
+                {
+                  "name": "URL",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--protocol",
+              "recursive": false,
+              "hidden": false,
+              "description": "The protocol plugin to use. Default: the one the server URL's scheme names.",
+              "arguments": [
+                {
+                  "name": "PROTOCOL",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--cockpit",
+              "recursive": false,
+              "hidden": false,
+              "description": "A saved cockpit, by name.",
+              "arguments": [
+                {
+                  "name": "COCKPIT",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--preset",
+              "recursive": false,
+              "hidden": false,
+              "description": "A plugin's preset, as PLUGIN/ID or ID.",
+              "arguments": [
+                {
+                  "name": "PRESET",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--workspace",
+              "recursive": false,
+              "hidden": false,
+              "description": "The workspace whose cockpits and default to use.",
+              "arguments": [
+                {
+                  "name": "WORKSPACE",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--session",
+              "recursive": false,
+              "hidden": false,
+              "description": "A session the host holds, as open printed it. Default: Bowire:Control:Session.",
+              "arguments": [
+                {
+                  "name": "SESSION",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
                 }
               ]
             }

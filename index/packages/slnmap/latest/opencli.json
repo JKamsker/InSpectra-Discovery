@@ -2,7 +2,7 @@
   "opencli": "0.1-draft",
   "info": {
     "title": "slnmap",
-    "version": "0.16.0",
+    "version": "0.28.0",
     "description": "Slnmap (sln-map) — a semantic map of your .sln for AI coding agents. Analyze a .NET solution into a queryable code graph, serve it over MCP, and inspect index status."
   },
   "x-inspectra": {
@@ -114,8 +114,34 @@
       ]
     },
     {
+      "name": "update",
+      "description": "Bring the graph up to the C# files as they are now, in seconds: reads the changed files and what depends on them. Exit code 2: only 'slnmap analyze' can.",
+      "options": [
+        {
+          "name": "--db",
+          "recursive": false,
+          "hidden": false,
+          "description": "Path to the Slnmap SQLite database. [default: slnmap.db]",
+          "aliases": [
+            "-d"
+          ],
+          "arguments": [
+            {
+              "name": "DB",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "analyze-ts",
-      "description": "Analyze a frontend project's HTTP call sites (via slnmap-ts) and merge them into the code graph.",
+      "description": "Analyze a frontend project (via slnmap-ts) — HTTP call sites, plus the module import, hook and component-render structure — and merge it into the code graph.",
       "options": [
         {
           "name": "--tsconfig",
@@ -131,6 +157,74 @@
                 "maximum": 1
               },
               "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--exclude",
+          "recursive": false,
+          "hidden": false,
+          "description": "A glob, relative to <frontend-root>, of files to leave out of the walk (e.g. \"**/__tests__/**\" or \"e2e\"); their call sites stay out of the graph. Repeatable. Quote it so your shell doesn't expand it.",
+          "arguments": [
+            {
+              "name": "EXCLUDE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 100000
+              },
+              "type": "String[]"
+            }
+          ]
+        },
+        {
+          "name": "--exclude-tests",
+          "recursive": false,
+          "hidden": false,
+          "description": "Leave common test code out of the walk: **/__tests__/**, **/__mocks__/**, **/*.test.*, **/*.spec.*, **/*.cy.*, **/e2e/**, **/cypress/**. Off by default — test code that calls the API is a real consumer of an endpoint. [default: False]",
+          "arguments": [
+            {
+              "name": "EXCLUDE_TESTS",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--no-structure",
+          "recursive": false,
+          "hidden": false,
+          "description": "Skip the React/TypeScript structure (module imports, hook usage, component renders) and add only HTTP call sites. Structure already in the graph is left as it is. [default: False]",
+          "arguments": [
+            {
+              "name": "NO_STRUCTURE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--timeout",
+          "recursive": false,
+          "hidden": false,
+          "description": "Minutes the extractor may take before it is stopped. Give a busy or slow machine more. [default: 15]",
+          "arguments": [
+            {
+              "name": "MINUTES",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "Double"
             }
           ]
         },
@@ -248,6 +342,23 @@
               "type": "String"
             }
           ]
+        },
+        {
+          "name": "--proxy",
+          "recursive": false,
+          "hidden": false,
+          "description": "A route the frontend serves itself and hands on to the backend, as \"<its route>=<the backend's>\": with \"/bff=/api\" a call of /bff/orders is the endpoint /api/orders. Repeatable. 'slnmap check' uses the ones of the last 'slnmap link' unless given its own.",
+          "arguments": [
+            {
+              "name": "PROXY",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 100000
+              },
+              "type": "String[]"
+            }
+          ]
         }
       ]
     },
@@ -340,6 +451,83 @@
                 "maximum": 1
               },
               "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--proxy",
+          "recursive": false,
+          "hidden": false,
+          "description": "A route the frontend serves itself and hands on to the backend, as \"<its route>=<the backend's>\": with \"/bff=/api\" a call of /bff/orders is the endpoint /api/orders. Repeatable. 'slnmap check' uses the ones of the last 'slnmap link' unless given its own.",
+          "arguments": [
+            {
+              "name": "PROXY",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 100000
+              },
+              "type": "String[]"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "changes",
+      "description": "What the changes of the work tree reach: the changed symbols, and from them the endpoints, route pages and test files. Exit 0 = answered, 2 = it could not be told.",
+      "options": [
+        {
+          "name": "--db",
+          "recursive": false,
+          "hidden": false,
+          "description": "Path to the Slnmap SQLite database. [default: slnmap.db]",
+          "aliases": [
+            "-d"
+          ],
+          "arguments": [
+            {
+              "name": "DB",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--base",
+          "recursive": false,
+          "hidden": false,
+          "description": "Branch, tag or commit to compare with: everything since HEAD left it, uncommitted changes included. Default: the uncommitted changes.",
+          "arguments": [
+            {
+              "name": "BASE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--json",
+          "recursive": false,
+          "hidden": false,
+          "description": "Print everything as JSON, for a script: every list in full, paths absolute. [default: False]",
+          "arguments": [
+            {
+              "name": "JSON",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
             }
           ]
         }
@@ -441,6 +629,57 @@
                 "maximum": 1
               },
               "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--full",
+          "recursive": false,
+          "hidden": false,
+          "description": "Print absolute paths and fully qualified parameter types on every row (for scripts that read the answers). By default both are shortened, which costs an agent about a quarter fewer tokens. [default: False]",
+          "arguments": [
+            {
+              "name": "FULL",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--tools",
+          "recursive": false,
+          "hidden": false,
+          "description": "Which tools to offer: 'core' (the seven for daily work; an agent pays for every tool definition on every request) or 'all'. Default: 'core', and 'all' with --full.",
+          "arguments": [
+            {
+              "name": "TOOLS",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--auto-update",
+          "recursive": false,
+          "hidden": false,
+          "description": "Run 'slnmap update' in the background when C# files changed, so that the graph follows the code by itself. [default: False]",
+          "arguments": [
+            {
+              "name": "AUTO_UPDATE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
             }
           ]
         }

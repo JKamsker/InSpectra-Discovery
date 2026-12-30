@@ -2,7 +2,7 @@
   "opencli": "0.1-draft",
   "info": {
     "title": "Auriga.Tools",
-    "version": "2.0.1",
+    "version": "3.0.1",
     "description": "A command line application that exports the diagrams of an Eclipse Capella model to SVG, PNG, JPEG and Excel. Install it as a dotnet tool and run \"aurigatools export <model.aird>\" — no compiler and no code required."
   },
   "x-inspectra": {
@@ -15,7 +15,7 @@
       "patchTarget": "Parse-postfix ()"
     },
     "cliFramework": "System.CommandLine",
-    "cliParsedDescription": "Auriga Tools — export the diagrams of an Eclipse Capella model"
+    "cliParsedDescription": "Auriga Tools — export the diagrams of an Eclipse Capella model, and validate it"
   },
   "options": [
     {
@@ -42,6 +42,23 @@
       "name": "export",
       "description": "Exports the diagrams of a Capella model to SVG, PNG, JPEG and Excel",
       "options": [
+        {
+          "name": "--entry",
+          "recursive": false,
+          "hidden": false,
+          "description": "With a .zip model: the .aird file, or the project folder holding it, inside the archive, as in \"MyProject\". By default the main model is looked for from the archive's root",
+          "arguments": [
+            {
+              "name": "ENTRY",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
         {
           "name": "--name",
           "recursive": false,
@@ -233,7 +250,7 @@
       "arguments": [
         {
           "name": "MODEL",
-          "description": "The Sirius .aird file of the Capella project, or the project directory holding exactly one",
+          "description": "The Sirius .aird file of the Capella project, the project directory holding exactly one, or a .zip archive of the project and the library projects it references, read without extracting it",
           "required": true,
           "arity": {
             "minimum": 1,
@@ -247,6 +264,23 @@
       "name": "list",
       "description": "Lists the diagrams a Capella model holds, without exporting anything",
       "options": [
+        {
+          "name": "--entry",
+          "recursive": false,
+          "hidden": false,
+          "description": "With a .zip model: the .aird file, or the project folder holding it, inside the archive, as in \"MyProject\". By default the main model is looked for from the archive's root",
+          "arguments": [
+            {
+              "name": "ENTRY",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
         {
           "name": "--name",
           "recursive": false,
@@ -313,13 +347,334 @@
       "arguments": [
         {
           "name": "MODEL",
-          "description": "The Sirius .aird file of the Capella project, or the project directory holding exactly one",
+          "description": "The Sirius .aird file of the Capella project, the project directory holding exactly one, or a .zip archive of the project and the library projects it references, read without extracting it",
           "required": true,
           "arity": {
             "minimum": 1,
             "maximum": 1
           },
           "type": "FileInfo"
+        }
+      ]
+    },
+    {
+      "name": "validate",
+      "description": "Checks a Capella model against the design rules of Capella",
+      "options": [
+        {
+          "name": "--entry",
+          "recursive": false,
+          "hidden": false,
+          "description": "With a .zip model: the .aird file, or the project folder holding it, inside the archive, as in \"MyProject\". By default the main model is looked for from the archive's root",
+          "arguments": [
+            {
+              "name": "ENTRY",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--no-logo",
+          "recursive": false,
+          "hidden": false,
+          "description": "Suppress the splash screen [default: False]",
+          "arguments": [
+            {
+              "name": "NO_LOGO",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--log-level",
+          "recursive": false,
+          "hidden": false,
+          "description": "The level below which nothing is written to the log file [default: Information]",
+          "arguments": [
+            {
+              "name": "LOG_LEVEL",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "LogEventLevel",
+              "allowedValues": [
+                "Verbose",
+                "Debug",
+                "Information",
+                "Warning",
+                "Error",
+                "Fatal"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "--enable",
+          "recursive": false,
+          "hidden": false,
+          "description": "Rules or categories to check as well, also when they are off by default, as in \"DWF_D_41\" or \"design/coverage\". Can be given more than once, or with commas",
+          "arguments": [
+            {
+              "name": "ENABLE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 100000
+              },
+              "type": "String[]"
+            }
+          ]
+        },
+        {
+          "name": "--disable",
+          "recursive": false,
+          "hidden": false,
+          "description": "Rules or categories not to check, as in \"I_21\" or \"transition\". Can be given more than once, or with commas",
+          "arguments": [
+            {
+              "name": "DISABLE",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 100000
+              },
+              "type": "String[]"
+            }
+          ]
+        },
+        {
+          "name": "--min-severity",
+          "recursive": false,
+          "hidden": false,
+          "description": "The severity below which results are left out of what is shown and written: Info, Warning or Error. The exit code still counts them [default: Info]",
+          "arguments": [
+            {
+              "name": "MIN_SEVERITY",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "Severity",
+              "allowedValues": [
+                "Info",
+                "Warning",
+                "Error"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "--fail-on",
+          "recursive": false,
+          "hidden": false,
+          "description": "The severity from which a result makes the exit code 1: Error, Warning, Info or Never [default: Error]",
+          "arguments": [
+            {
+              "name": "FAIL_ON",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "FailOn",
+              "allowedValues": [
+                "Never",
+                "Info",
+                "Warning",
+                "Error"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "--details",
+          "recursive": false,
+          "hidden": false,
+          "description": "List every result, not only the number of results of each rule [default: False]",
+          "arguments": [
+            {
+              "name": "DETAILS",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--output",
+          "recursive": false,
+          "hidden": false,
+          "description": "A file to write every result to: JSON when its name ends in .json, comma-separated values otherwise",
+          "aliases": [
+            "-o"
+          ],
+          "arguments": [
+            {
+              "name": "OUTPUT",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "FileInfo"
+            }
+          ]
+        },
+        {
+          "name": "--diagrams",
+          "recursive": false,
+          "hidden": false,
+          "description": "Read the diagram files of the model (.aird and .airdfragment) as well and validate them with it: the rule I_44 then also reports the attributes in those files that the metamodel does not know. This takes longer, and the model is not validated when its .aird file cannot be read. A model without an .aird file is validated without diagrams, with a warning [default: False]",
+          "arguments": [
+            {
+              "name": "DIAGRAMS",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--interfaces-with-components",
+          "recursive": false,
+          "hidden": false,
+          "description": "Expect interfaces to be carried over together with the components from one engineering level to the next, as the setting of that name in Capella [default: False]",
+          "arguments": [
+            {
+              "name": "INTERFACES_WITH_COMPONENTS",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--allow-mixed-modes-and-states",
+          "recursive": false,
+          "hidden": false,
+          "description": "Accept modes and states in one hierarchy, as the preference of that name in Capella [default: False]",
+          "arguments": [
+            {
+              "name": "ALLOW_MIXED_MODES_AND_STATES",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--allow-multiple-inheritance",
+          "recursive": false,
+          "hidden": false,
+          "description": "Accept an element that specializes more than one element, as the preference of that name in Capella [default: False]",
+          "arguments": [
+            {
+              "name": "ALLOW_MULTIPLE_INHERITANCE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
+        {
+          "name": "--allow-multiple-deployment",
+          "recursive": false,
+          "hidden": false,
+          "description": "Accept a physical component that is deployed more than once, as the preference of that name in Capella [default: False]",
+          "arguments": [
+            {
+              "name": "ALLOW_MULTIPLE_DEPLOYMENT",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        }
+      ],
+      "arguments": [
+        {
+          "name": "MODEL",
+          "description": "The .capella file of the Capella project or its Sirius .aird file, the project directory, or a .zip archive of the project and the library projects it references, read without extracting it",
+          "required": true,
+          "arity": {
+            "minimum": 1,
+            "maximum": 1
+          },
+          "type": "FileInfo"
+        }
+      ]
+    },
+    {
+      "name": "rules",
+      "description": "Lists the rules a Capella model can be validated against",
+      "options": [
+        {
+          "name": "--category",
+          "recursive": false,
+          "hidden": false,
+          "description": "Only the rules of this category and the categories below it, as in \"design/well-formedness\"",
+          "aliases": [
+            "-c"
+          ],
+          "arguments": [
+            {
+              "name": "CATEGORY",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              },
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "--no-logo",
+          "recursive": false,
+          "hidden": false,
+          "description": "Suppress the splash screen [default: False]",
+          "arguments": [
+            {
+              "name": "NO_LOGO",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
         }
       ]
     }

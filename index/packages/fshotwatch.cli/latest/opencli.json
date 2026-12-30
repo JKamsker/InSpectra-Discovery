@@ -2,13 +2,13 @@
   "opencli": "0.1-draft",
   "info": {
     "title": "fshw",
-    "version": "0.14.0-alpha.165",
+    "version": "0.14.0-alpha.178",
     "description": "CLI for FsHotWatch — F# file watcher daemon"
   },
   "x-inspectra": {
     "artifactSource": "crawled-from-help",
     "generator": "InSpectra.Gen",
-    "helpDocumentCount": 24
+    "helpDocumentCount": 25
   },
   "commands": [
     {
@@ -331,7 +331,7 @@
     {
       "name": "confirm",
       "hidden": false,
-      "description": "Run the FULL suite and confirm `check` told the truth.\nAny disagreement is a BUG:\nfailed here, not selected by check  → the selector MISSED a test\npassed here, but check says failed  → a stale red, a flake, or a\ntest that only passes with company\nRefuses a green verdict from anything less than the full suite (exit 3).\nAn unchanged tree is answered from the evidence already earned: nothing runs,\nand the output says `reused` with the run that earned it. --fresh runs it again.",
+      "description": "Run the FULL suite and confirm `check` told the truth.\nAny disagreement is a BUG:\nfailed here, not selected by check  → the selector MISSED a test\npassed here, but check says failed  → a stale red, a flake, or a\ntest that only passes with company\nRefuses a green verdict from anything less than the full suite (exit 3).\nAn unchanged tree is answered from the evidence already earned: nothing runs,\nand the output says `reused` with the run that earned it. --fresh runs it again. --from-records\ntakes each project with a green full run on record at its inputs and runs the rest.",
       "options": [
         {
           "name": "--run-once",
@@ -346,10 +346,13 @@
           "name": "--fresh",
           "recursive": false,
           "hidden": false,
-          "description": "Launch a new full-suite run even when the tree is unchanged: never answer from .fshw/verdict.json or the daemon's retained full-suite receipt, and refuse a green (exit 3) unless the run graded is one this confirm launched (env: FS_HOT_WATCH_FRESH)",
-          "aliases": [
-            "-f"
-          ]
+          "description": "Launch a new full-suite run even when the tree is unchanged: never answer from .fshw/verdict.json or the daemon's retained full-suite receipt, and refuse a green (exit 3) unless the run graded is one this confirm launched (env: FS_HOT_WATCH_FRESH)"
+        },
+        {
+          "name": "--from-records",
+          "recursive": false,
+          "hidden": false,
+          "description": "Take each test project whose full green is on record at its current inputs, from a run that this fshw build and this .fshw.json graded green, and run every other project whole. The verdict names the run behind each project taken. Never answers from .fshw/verdict.json, and cannot be combined with --fresh (env: FS_HOT_WATCH_FROM_RECORDS)"
         },
         {
           "name": "--keep-daemon",
@@ -615,6 +618,41 @@
       "description": "Invalidate cached task results without stopping the daemon\nrerun <plugin-name> Force a plugin to re-run, clearing its cached state"
     },
     {
+      "name": "runs",
+      "hidden": false,
+      "description": "One record per check and confirm run: trigger, wall and queue time, time per phase, tests run and reused, each project's CPU and peak memory, and why a red was red (reads .fshw/runs.jsonl; never contacts the daemon)",
+      "options": [
+        {
+          "name": "--since",
+          "recursive": false,
+          "hidden": false,
+          "description": "Only runs started since then: a span back from now (90m, 6h, 7d) or a date (2026-11-29, 2026-11-29T06:00Z) (env: FS_HOT_WATCH_SINCE)",
+          "aliases": [
+            "-s"
+          ],
+          "arguments": [
+            {
+              "name": "STRING",
+              "required": true,
+              "arity": {
+                "minimum": 1,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        {
+          "name": "--json",
+          "recursive": false,
+          "hidden": false,
+          "description": "Print the records as JSON lines, one run per line, as .fshw/runs.jsonl holds them (env: FS_HOT_WATCH_JSON)",
+          "aliases": [
+            "-j"
+          ]
+        }
+      ]
+    },
+    {
       "name": "scan",
       "hidden": false,
       "description": "Scan for file changes"
@@ -767,7 +805,7 @@
           "name": "--allow-full-suite",
           "recursive": false,
           "hidden": false,
-          "description": "Start the daemon for a filtered rerun even though this workspace has no valid full-suite baseline. Without one, the daemon's warm-up test pass runs EVERY configured test project; the rerun waits for that pass, then stops the daemon it started. Without this flag a filtered rerun starts no daemon and runs only its slice in-process, as a partial run. (env: FS_HOT_WATCH_ALLOW_FULL_SUITE)",
+          "description": "Start the daemon for a filtered rerun even though this workspace has no valid full-suite baseline. Without one, the daemon's warm-up test pass runs EVERY configured test project; the rerun waits for that pass, then stops the daemon it started, unless FSHW_IDLE_EXIT_MIN sets an idle window: the daemon is then left running for it. Without this flag a filtered rerun starts no daemon and runs only its slice in-process, as a partial run. (env: FS_HOT_WATCH_ALLOW_FULL_SUITE)",
           "aliases": [
             "-F"
           ]
@@ -814,6 +852,15 @@
       "recursive": false,
       "hidden": false,
       "description": "Disable on-disk task result cache (env: FS_HOT_WATCH_NO_CACHE)"
+    },
+    {
+      "name": "--hold-owed-runs",
+      "recursive": false,
+      "hidden": false,
+      "description": "A daemon this command starts launches no test run it owes until check or confirm asks for one (test-rerun always starts its daemon so) (env: FS_HOT_WATCH_HOLD_OWED_RUNS)",
+      "aliases": [
+        "-h"
+      ]
     },
     {
       "name": "--no-warn-fail",

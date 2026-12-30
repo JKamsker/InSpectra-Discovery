@@ -2,7 +2,7 @@
   "opencli": "0.1-draft",
   "info": {
     "title": "Omnia Command Line Tools",
-    "version": "10.0.37",
+    "version": "10.0.43-dev",
     "description": "Package Description"
   },
   "x-inspectra": {
@@ -717,8 +717,14 @@
         {
           "name": "list",
           "hidden": false,
-          "description": "List all clusters",
+          "description": "List clusters or inspect one by GUID or name",
           "options": [
+            {
+              "name": "--clusterid",
+              "recursive": false,
+              "hidden": false,
+              "description": "The GUID or current name of the cluster"
+            },
             {
               "name": "--prettify-service-names",
               "recursive": false,
@@ -920,7 +926,7 @@
               "name": "--clusterid",
               "recursive": false,
               "hidden": false,
-              "description": "The id of the cluster to promote"
+              "description": "The GUID or current name of the cluster"
             }
           ]
         },
@@ -933,7 +939,7 @@
               "name": "--clusterid",
               "recursive": false,
               "hidden": false,
-              "description": "The clusterid of the cluster to scale"
+              "description": "The GUID or current name of the cluster"
             },
             {
               "name": "--nodecount",
@@ -1360,6 +1366,12 @@
               "description": "Creates nuget packages"
             },
             {
+              "name": "--image-roles",
+              "recursive": false,
+              "hidden": false,
+              "description": "Path to the role list (image-roles.json). Required to build images when baseImage in extension.json is a role"
+            },
+            {
               "name": "--configuration",
               "recursive": false,
               "hidden": false,
@@ -1596,6 +1608,11 @@
           "description": "Add a custom domain with an automatic certificate (ACME). Use 'domain update' for an uploaded certificate."
         },
         {
+          "name": "ca",
+          "hidden": false,
+          "description": "Customer certificate authority (ACME) connections for a tenant. GlobalAdmin only."
+        },
+        {
           "name": "delete",
           "hidden": false,
           "description": "Delete custom domain for tenant"
@@ -1767,7 +1784,7 @@
               "name": "--clusterid",
               "recursive": false,
               "hidden": false,
-              "description": "A cluster id to deploy to a cluster",
+              "description": "The GUID or current name of the cluster",
               "aliases": [
                 "-c"
               ]
@@ -2010,7 +2027,7 @@
               "name": "--clusterid",
               "recursive": false,
               "hidden": false,
-              "description": "Cluster id"
+              "description": "The GUID or current name of the cluster"
             },
             {
               "name": "--nomercy",
@@ -2062,7 +2079,7 @@
               "name": "--clusterid",
               "recursive": false,
               "hidden": false,
-              "description": "Cluster id"
+              "description": "The GUID or current name of the cluster"
             },
             {
               "name": "--notrace",
@@ -2090,7 +2107,7 @@
               "name": "--clusterid",
               "recursive": false,
               "hidden": false,
-              "description": "A cluster id to deploy to a cluster",
+              "description": "The GUID or current name of the cluster",
               "aliases": [
                 "-c"
               ]
@@ -2160,7 +2177,7 @@
               "name": "--clusterid",
               "recursive": false,
               "hidden": false,
-              "description": "Cluster Id"
+              "description": "The GUID or current name of the cluster"
             },
             {
               "name": "--replicas",
@@ -2477,27 +2494,7 @@
         {
           "name": "gen",
           "hidden": false,
-          "description": "Generate localization manifest from localization json",
-          "options": [
-            {
-              "name": "--manifestId",
-              "recursive": false,
-              "hidden": false,
-              "description": "Manifest Id"
-            },
-            {
-              "name": "--src",
-              "recursive": false,
-              "hidden": false,
-              "description": "Source Json file"
-            },
-            {
-              "name": "--force",
-              "recursive": false,
-              "hidden": false,
-              "description": "Force overwrite destination file"
-            }
-          ]
+          "description": "Generate localization manifest from localization json"
         },
         {
           "name": "list",
@@ -2512,33 +2509,7 @@
         {
           "name": "upload",
           "hidden": false,
-          "description": "Upload new version of service localization json file",
-          "options": [
-            {
-              "name": "--src",
-              "recursive": false,
-              "hidden": false,
-              "description": "Language json file, on format serviceid_localized.loc.languagetag.json"
-            },
-            {
-              "name": "--v",
-              "recursive": false,
-              "hidden": false,
-              "description": "From which version of the omnia service this language should take effect"
-            },
-            {
-              "name": "--baseversion",
-              "recursive": false,
-              "hidden": false,
-              "description": "The base version to use for this localization upload"
-            },
-            {
-              "name": "--bypass",
-              "recursive": false,
-              "hidden": false,
-              "description": "Always override if any"
-            }
-          ]
+          "description": "Upload new version of service localization json file"
         }
       ]
     },
@@ -3113,6 +3084,44 @@
           "description": "Backup tenant data."
         },
         {
+          "name": "backuprepair",
+          "hidden": false,
+          "description": "Register the disks of a tenant that Omnia Cloud backs up and that have no backup registration of their own, in a backup vault in the Azure region the disk is in, then take a backup and wait for a recovery point taken from that disk. The tenant is not moved and nothing is deployed. A registration that protects another disk with the same name, and its recovery points, are left as they are. Example: omnia tenants backuprepair [tenantId]",
+          "options": [
+            {
+              "name": "--nobackup",
+              "recursive": false,
+              "hidden": false,
+              "description": "Register only, and leave the first recovery point to the next scheduled backup"
+            },
+            {
+              "name": "--output",
+              "recursive": false,
+              "hidden": false,
+              "description": "The output format for the command. One of Grid, Json. Defaults to Grid.",
+              "aliases": [
+                "-o"
+              ],
+              "arguments": [
+                {
+                  "name": "FORMAT",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  }
+                }
+              ]
+            },
+            {
+              "name": "--notrace",
+              "recursive": false,
+              "hidden": false,
+              "description": "Hide full log"
+            }
+          ]
+        },
+        {
           "name": "cleanup",
           "hidden": false,
           "description": "Cleanup tenant after moving to a new cluster. Please wait for 1 hour after the moving.",
@@ -3375,13 +3384,25 @@
         {
           "name": "move",
           "hidden": false,
-          "description": "Move a tenant to another cluster. Example: omnia tenants move [tenantId] --clusterid [clusterId]",
+          "description": "Move a tenant to another cluster. To a cluster in another Azure region of the same hosting region the whole tenant moves: its services, databases, file shares, disks and backups. That move copies while the tenant runs, then stops the tenant until it is deployed on the new cluster, and asks before it starts. Run the same command again to carry on a move that stopped part of the way. Example: omnia tenants move [tenantId] --clusterid [clusterId]",
           "options": [
             {
               "name": "--clusterid",
               "recursive": false,
               "hidden": false,
-              "description": "Cluster id to move to"
+              "description": "The GUID or current name of the cluster"
+            },
+            {
+              "name": "--scaledownsource",
+              "recursive": false,
+              "hidden": false,
+              "description": "For a move inside one Azure region: stop the tenant's services on the cluster it leaves once it runs on the new one. Nothing is removed. A move to another Azure region always stops them"
+            },
+            {
+              "name": "--yes",
+              "recursive": false,
+              "hidden": false,
+              "description": "Do not ask before a move to another Azure region, which stops the tenant"
             }
           ]
         },
@@ -3401,6 +3422,94 @@
               "recursive": false,
               "hidden": false,
               "description": "Cluster id to move to"
+            }
+          ]
+        },
+        {
+          "name": "movedata",
+          "hidden": false,
+          "description": "Move a tenant's databases and file shares, with their backup, to the Azure region its cluster runs in, one step at a time. prepare copies while the tenant runs and can be run again. cutover stops the tenant, copies what changed, switches to the copy and starts the tenant on it. rollback is the same switch the other way. cleanup shows the copy the tenant does not run on, and deletes it with --yes. The tenant keeps its id, and its Key Vault, Service Bus and Application Insights stay in the hosting region. A tenant that is moved to a cluster in another Azure region with 'omnia tenants move' takes its data with it: these steps are for a tenant whose data was left behind, and for the cleanup after either. Example: omnia tenants movedata [tenantId] --step prepare|cutover|rollback|cleanup",
+          "options": [
+            {
+              "name": "--step",
+              "recursive": false,
+              "hidden": false,
+              "description": "The step to run: prepare, cutover, rollback or cleanup"
+            },
+            {
+              "name": "--clusterid",
+              "recursive": false,
+              "hidden": false,
+              "description": "The GUID or current name of the cluster"
+            },
+            {
+              "name": "--yes",
+              "recursive": false,
+              "hidden": false,
+              "description": "Do not ask before a cutover or a rollback stops the tenant. With cleanup: delete the copy, which cannot be undone"
+            },
+            {
+              "name": "--output",
+              "recursive": false,
+              "hidden": false,
+              "description": "The output format for the command. One of Grid, Json. Defaults to Grid.",
+              "aliases": [
+                "-o"
+              ],
+              "arguments": [
+                {
+                  "name": "FORMAT",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  }
+                }
+              ]
+            },
+            {
+              "name": "--notrace",
+              "recursive": false,
+              "hidden": false,
+              "description": "Hide full log"
+            }
+          ]
+        },
+        {
+          "name": "moveplan",
+          "hidden": false,
+          "description": "Plan a move of a tenant to another cluster without moving anything: what the move copies, what stays in the Azure region the tenant is in, what has to be done by hand, when the tenant is unavailable, what is billed, and what blocks the move. Example: omnia tenants moveplan [tenantId] --clusterid [clusterId]",
+          "options": [
+            {
+              "name": "--clusterid",
+              "recursive": false,
+              "hidden": false,
+              "description": "The GUID or current name of the cluster"
+            },
+            {
+              "name": "--output",
+              "recursive": false,
+              "hidden": false,
+              "description": "The output format for the command. One of Grid, Json. Defaults to Grid.",
+              "aliases": [
+                "-o"
+              ],
+              "arguments": [
+                {
+                  "name": "FORMAT",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  }
+                }
+              ]
+            },
+            {
+              "name": "--notrace",
+              "recursive": false,
+              "hidden": false,
+              "description": "Hide full log"
             }
           ]
         },
@@ -3461,7 +3570,7 @@
               "name": "--clusterid",
               "recursive": false,
               "hidden": false,
-              "description": "The cluster id where the tenant will belong to"
+              "description": "The GUID or current name of the cluster"
             },
             {
               "name": "--depgroupid",
@@ -3532,6 +3641,38 @@
               "name": "remove",
               "hidden": false,
               "description": "Remove a tenant permission binding"
+            }
+          ]
+        },
+        {
+          "name": "placement",
+          "hidden": false,
+          "description": "Show which Azure region each of a tenant's resources is in, compared with the region its cluster runs in, and whether its disks and file shares are backed up where they are now. A disk counts as backed up only when it is registered by its own Azure id and the latest recovery point was taken from that disk. Changes nothing. Example: omnia tenants placement [tenantId]",
+          "options": [
+            {
+              "name": "--output",
+              "recursive": false,
+              "hidden": false,
+              "description": "The output format for the command. One of Grid, Json. Defaults to Grid.",
+              "aliases": [
+                "-o"
+              ],
+              "arguments": [
+                {
+                  "name": "FORMAT",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  }
+                }
+              ]
+            },
+            {
+              "name": "--notrace",
+              "recursive": false,
+              "hidden": false,
+              "description": "Hide full log"
             }
           ]
         },

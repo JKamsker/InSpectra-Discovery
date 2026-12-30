@@ -2,7 +2,7 @@
   "opencli": "0.1-draft",
   "info": {
     "title": "BlockadeLabs.CLI",
-    "version": "1.0.1-dev.72",
+    "version": "1.0.1-dev.89",
     "description": "Package Description"
   },
   "x-inspectra": {
@@ -402,13 +402,30 @@
         },
         {
           "name": "generate-skybox",
-          "description": "Generate Skybox\nUsed for generating skyboxes, skybox remixes and depth maps.",
+          "description": "Generate Skybox\nGenerate a Model 3 or Model 4 skybox on the same endpoint. Send application/json, or multipart/form-data when uploading an image. Model 4 styles and variant_id require a Standard or Business plan (Essential and Free receive 403). Remix, control, and init parameters are documented for Model 3. Model 2 is discontinued.",
           "options": [
+            {
+              "name": "--skybox-style-id",
+              "recursive": false,
+              "hidden": false,
+              "description": "Style id from Get Skybox Styles. Chooses the model version and the aesthetic. Required.",
+              "arguments": [
+                {
+                  "name": "SKYBOX_STYLE_ID",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "Int32"
+                }
+              ]
+            },
             {
               "name": "--prompt",
               "recursive": false,
               "hidden": false,
-              "description": "Text prompt describing the skybox world you wish to create. Maximum number of characters: 550. If you are using skybox_style_id then the maximum number of characters is defined in the max-char response parameter defined for each style.",
+              "description": "Text prompt describing the skybox world you wish to create. Maximum number of characters: 2000, or the max-char value returned for the chosen style.",
               "arguments": [
                 {
                   "name": "PROMPT",
@@ -425,7 +442,7 @@
               "name": "--negative-text",
               "recursive": false,
               "hidden": false,
-              "description": "Describe things to avoid in the skybox world you wish to create. Maximum number of characters: 200. If you are using skybox_style_id then the maximum number of characters is defined in the negative-text-max-char response parameter defined for each style.",
+              "description": "Things to avoid. Maximum number of characters: 600, or the negative-text-max-char value returned for the chosen style.",
               "arguments": [
                 {
                   "name": "NEGATIVE_TEXT",
@@ -442,7 +459,7 @@
               "name": "--enhance-prompt",
               "recursive": false,
               "hidden": false,
-              "description": "Have an AI automatically improve your prompt to generate pro-level results every time (default: false) Specify true/false; presence alone implies true; omit to inherit.",
+              "description": "Have an AI automatically improve the prompt (default: false). Specify true/false; presence alone implies true; omit to inherit.",
               "arguments": [
                 {
                   "name": "ENHANCE_PROMPT",
@@ -456,10 +473,61 @@
               ]
             },
             {
+              "name": "--horizon-shift",
+              "recursive": false,
+              "hidden": false,
+              "description": "Model 4 only. Not used for Model 3 generations. Defaults to 0. Negative shifts the horizon down, positive shifts it up. Accepted range: -20 to 20.",
+              "arguments": [
+                {
+                  "name": "HORIZON_SHIFT",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "Int32"
+                }
+              ]
+            },
+            {
+              "name": "--variant-id",
+              "recursive": false,
+              "hidden": false,
+              "description": "Model 4 quality variant from the variants array on Get Skybox Styles. 1 is Balance (3 credits, about 60s). 2 is Detail (6 credits, about 120s). If omitted, the style default is used. Required for Model 4 batches. Model 4 variants require a Standard or Business plan.",
+              "arguments": [
+                {
+                  "name": "VARIANT_ID",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "Int32"
+                }
+              ]
+            },
+            {
+              "name": "--soft-lines",
+              "recursive": false,
+              "hidden": false,
+              "description": "Model 4 only. Softer line rendering while preserving structural geometry. Default: false. Specify true/false; presence alone implies true; omit to inherit.",
+              "arguments": [
+                {
+                  "name": "SOFT_LINES",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
+            },
+            {
               "name": "--seed",
               "recursive": false,
               "hidden": false,
-              "description": "Send 0 for a random seed generation. Any other number (1-2147483647) set will be used to \"freeze\" the image generator and create similar images when run again with the same seed and settings.",
+              "description": "Send 0 for a random seed. Any other number freezes the generator for a similar result with the same settings. Model 3 accepts 1-2147483647. Model 4 accepts 1-4294967295.",
               "arguments": [
                 {
                   "name": "SEED",
@@ -473,13 +541,30 @@
               ]
             },
             {
-              "name": "--skybox-style-id",
+              "name": "--webhook-url",
               "recursive": false,
               "hidden": false,
-              "description": "Predefined styles that influence the overall aesthetic of your skybox generation (Fantasy landscape, Anime art style, etc...).",
+              "description": "Optional URL for generation progress updates.",
               "arguments": [
                 {
-                  "name": "SKYBOX_STYLE_ID",
+                  "name": "WEBHOOK_URL",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--max-wait",
+              "recursive": false,
+              "hidden": false,
+              "description": "Maximum seconds to wait for the generation. If it does not finish in time, status is set to error and credits are refunded. Accepted range: 30-1800. Model 3 and Model 4.",
+              "arguments": [
+                {
+                  "name": "MAX_WAIT",
                   "required": true,
                   "arity": {
                     "minimum": 1,
@@ -493,7 +578,7 @@
               "name": "--remix-imagine-id",
               "recursive": false,
               "hidden": false,
-              "description": "ID of a previously generated skybox",
+              "description": "Model 3. ID of a previously generated skybox to remix.",
               "arguments": [
                 {
                   "name": "REMIX_IMAGINE_ID",
@@ -507,10 +592,27 @@
               ]
             },
             {
+              "name": "--remix-collection-id",
+              "recursive": false,
+              "hidden": false,
+              "description": "Model 3. ID of a project created in the web app. A random skybox from that project is used as the remix starting point.",
+              "arguments": [
+                {
+                  "name": "REMIX_COLLECTION_ID",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "Int32"
+                }
+              ]
+            },
+            {
               "name": "--control-image",
               "recursive": false,
               "hidden": false,
-              "description": "Control image used to influence the generation. The image needs to be exacly 1024 pixels wide and 512 pixels tall PNG equirectangular projection image of a scribble with black (#00000) background and white (#ffffff) brush strokes. For \"scribble\" effect you will also need to send control_model=\"scribble\".",
+              "description": "Model 3. Control image (binary, Base64, or absolute URL) that influences structure. Use with control_model set to remix.",
               "arguments": [
                 {
                   "name": "CONTROL_IMAGE",
@@ -527,7 +629,7 @@
               "name": "--control-imagename",
               "recursive": false,
               "hidden": false,
-              "description": "Control image used to influence the generation. The image needs to be exacly 1024 pixels wide and 512 pixels tall PNG equirectangular projection image of a scribble with black (#00000) background and white (#ffffff) brush strokes. For \"scribble\" effect you will also need to send control_model=\"scribble\".",
+              "description": "Model 3. Control image (binary, Base64, or absolute URL) that influences structure. Use with control_model set to remix.",
               "arguments": [
                 {
                   "name": "CONTROL_IMAGENAME",
@@ -541,10 +643,27 @@
               ]
             },
             {
+              "name": "--control-image-hash",
+              "recursive": false,
+              "hidden": false,
+              "description": "Model 3. obfuscated_id of an existing skybox whose control image should be reused, instead of uploading control_image again.",
+              "arguments": [
+                {
+                  "name": "CONTROL_IMAGE_HASH",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
               "name": "--control-model",
               "recursive": false,
               "hidden": false,
-              "description": "Model used for the control_image. Currently, the only option is: \"scribble\".",
+              "description": "Model 3. Model used for control_image. The only option is \"remix\".",
               "arguments": [
                 {
                   "name": "CONTROL_MODEL",
@@ -561,7 +680,7 @@
               "name": "--init-image",
               "recursive": false,
               "hidden": false,
-              "description": "Image (Binary/Base64 string/Absolute URL) to be used as initial image for Skybox generation. Please use equirectangular 360° images. 2:1 aspect ratio recommended. Maximum file size is 50 megabytes.",
+              "description": "Model 3. Init image (binary, Base64, or absolute URL). Equirectangular images. Guides color and composition.",
               "arguments": [
                 {
                   "name": "INIT_IMAGE",
@@ -578,7 +697,7 @@
               "name": "--init-imagename",
               "recursive": false,
               "hidden": false,
-              "description": "Image (Binary/Base64 string/Absolute URL) to be used as initial image for Skybox generation. Please use equirectangular 360° images. 2:1 aspect ratio recommended. Maximum file size is 50 megabytes.",
+              "description": "Model 3. Init image (binary, Base64, or absolute URL). Equirectangular images. Guides color and composition.",
               "arguments": [
                 {
                   "name": "INIT_IMAGENAME",
@@ -592,10 +711,27 @@
               ]
             },
             {
+              "name": "--init-image-hash",
+              "recursive": false,
+              "hidden": false,
+              "description": "Model 3. obfuscated_id of an existing skybox whose init image should be reused, instead of uploading init_image again.",
+              "arguments": [
+                {
+                  "name": "INIT_IMAGE_HASH",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
               "name": "--init-strength",
               "recursive": false,
               "hidden": false,
-              "description": "Scale to be used as initial influence of the \"Init Image\" for Skybox generation. The default value is 0, allowed range is between 0 and 0.97, where 0 represents no influence and 0.97 represents lots of influence. Only has an effect when using an init_image parameter.",
+              "description": "Model 3. Inverted influence of init_image. 0.11 is lots of influence, 0.9 is no influence. Only applies when init_image is sent.",
               "arguments": [
                 {
                   "name": "INIT_STRENGTH",
@@ -605,40 +741,6 @@
                     "maximum": 1
                   },
                   "type": "Double"
-                }
-              ]
-            },
-            {
-              "name": "--return-depth-hq",
-              "recursive": false,
-              "hidden": false,
-              "description": "Request for high quality depth map. It will be returned in the depth_map_url parameter. (default: false) Specify true/false; presence alone implies true; omit to inherit.",
-              "arguments": [
-                {
-                  "name": "RETURN_DEPTH_HQ",
-                  "required": false,
-                  "arity": {
-                    "minimum": 0,
-                    "maximum": 1
-                  },
-                  "type": "Boolean"
-                }
-              ]
-            },
-            {
-              "name": "--webhook-url",
-              "recursive": false,
-              "hidden": false,
-              "description": "Optionally, you may specify a webhook url to specify the destination for progress updates",
-              "arguments": [
-                {
-                  "name": "WEBHOOK_URL",
-                  "required": true,
-                  "arity": {
-                    "minimum": 1,
-                    "maximum": 1
-                  },
-                  "type": "String"
                 }
               ]
             },
@@ -821,6 +923,109 @@
           ]
         },
         {
+          "name": "get-skybox-batches",
+          "description": "Get Skybox Batches\nPaginated list of batch requests for the account.",
+          "options": [
+            {
+              "name": "--limit",
+              "recursive": false,
+              "hidden": false,
+              "description": "Results per page. 1-100, default 18.",
+              "arguments": [
+                {
+                  "name": "LIMIT",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "Int32"
+                }
+              ]
+            },
+            {
+              "name": "--offset",
+              "recursive": false,
+              "hidden": false,
+              "description": "Records to skip. Default 0.",
+              "arguments": [
+                {
+                  "name": "OFFSET",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "Int32"
+                }
+              ]
+            },
+            {
+              "name": "--order",
+              "recursive": false,
+              "hidden": false,
+              "description": "ASC or DESC. Default DESC.",
+              "arguments": [
+                {
+                  "name": "ORDER",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "GetSkyboxBatchesOrder",
+                  "allowedValues": [
+                    "Asc",
+                    "Desc"
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "--status",
+              "recursive": false,
+              "hidden": false,
+              "description": "Filter by batch status.",
+              "arguments": [
+                {
+                  "name": "STATUS",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "GetSkyboxBatchesStatus",
+                  "allowedValues": [
+                    "Abort",
+                    "Dispatched",
+                    "Error",
+                    "Finalized",
+                    "Pending",
+                    "Processing"
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "--batch-id",
+              "recursive": false,
+              "hidden": false,
+              "description": "Filter to one batch id.",
+              "arguments": [
+                {
+                  "name": "BATCH_ID",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "Int32"
+                }
+              ]
+            }
+          ]
+        },
+        {
           "name": "get-skybox-by-id",
           "description": "Get Skybox by id",
           "arguments": [
@@ -864,10 +1069,254 @@
               "name": "--model-version",
               "recursive": false,
               "hidden": false,
-              "description": "Filter skybox styles by model version number (ie. \"2\" or \"3\")",
+              "description": "Filter skybox styles by model version number (\"3\" or \"4\"). Model 2 is discontinued.",
               "arguments": [
                 {
                   "name": "MODEL_VERSION",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "submit-skybox-batch",
+          "description": "Submit Skybox Batch\nQueue multiple skyboxes in one request. Accepts the same parameters as Generate Skybox, plus quantity. Essential and Standard allow batches up to 3 credits. Business allows up to 30. Free cannot use batches. Model 4 batches also require a Standard or Business plan and variant_id. Only one batch can be in progress per account (409).",
+          "options": [
+            {
+              "name": "--quantity",
+              "recursive": false,
+              "hidden": false,
+              "description": "Number of skyboxes to generate. Required. Total credit cost is quantity times credits per generation, and must fit the plan batch cap and the account balance.",
+              "arguments": [
+                {
+                  "name": "QUANTITY",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "Int32"
+                }
+              ]
+            },
+            {
+              "name": "--skybox-style-id",
+              "recursive": false,
+              "hidden": false,
+              "description": "Style id from Get Skybox Styles. Required.",
+              "arguments": [
+                {
+                  "name": "SKYBOX_STYLE_ID",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "Int32"
+                }
+              ]
+            },
+            {
+              "name": "--prompt",
+              "recursive": false,
+              "hidden": false,
+              "description": "Text prompt. Maximum 2000 characters, or the style max-char.",
+              "arguments": [
+                {
+                  "name": "PROMPT",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--negative-text",
+              "recursive": false,
+              "hidden": false,
+              "description": "Things to avoid. Maximum 600 characters, or the style negative-text-max-char.",
+              "arguments": [
+                {
+                  "name": "NEGATIVE_TEXT",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--enhance-prompt",
+              "recursive": false,
+              "hidden": false,
+              "description": "Automatically improve the prompt. Default: false. Specify true/false; presence alone implies true; omit to inherit.",
+              "arguments": [
+                {
+                  "name": "ENHANCE_PROMPT",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
+            },
+            {
+              "name": "--horizon-shift",
+              "recursive": false,
+              "hidden": false,
+              "description": "Model 4 only. Not used for Model 3 generations. Default 0. Range -20 to 20.",
+              "arguments": [
+                {
+                  "name": "HORIZON_SHIFT",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "Int32"
+                }
+              ]
+            },
+            {
+              "name": "--variant-id",
+              "recursive": false,
+              "hidden": false,
+              "description": "Required for Model 4 batches. 1 is Balance, 2 is Detail, or another id from the style variants array.",
+              "arguments": [
+                {
+                  "name": "VARIANT_ID",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "Int32"
+                }
+              ]
+            },
+            {
+              "name": "--soft-lines",
+              "recursive": false,
+              "hidden": false,
+              "description": "Model 4 only. Default: false. Specify true/false; presence alone implies true; omit to inherit.",
+              "arguments": [
+                {
+                  "name": "SOFT_LINES",
+                  "required": false,
+                  "arity": {
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "type": "Boolean"
+                }
+              ]
+            },
+            {
+              "name": "--seed",
+              "recursive": false,
+              "hidden": false,
+              "description": "0 for a random seed. Model 3 accepts 1-2147483647. Model 4 accepts 1-4294967295.",
+              "arguments": [
+                {
+                  "name": "SEED",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "Int32"
+                }
+              ]
+            },
+            {
+              "name": "--max-wait",
+              "recursive": false,
+              "hidden": false,
+              "description": "Per-generation wait limit in seconds. Range 30-1800.",
+              "arguments": [
+                {
+                  "name": "MAX_WAIT",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "Int32"
+                }
+              ]
+            },
+            {
+              "name": "--webhook-url",
+              "recursive": false,
+              "hidden": false,
+              "description": "Optional URL for batch-level status updates. The payload matches the batch object.",
+              "arguments": [
+                {
+                  "name": "WEBHOOK_URL",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--input",
+              "recursive": false,
+              "hidden": false,
+              "description": "Load request JSON from a file path, '-' for stdin, or an inline JSON object/array string.",
+              "arguments": [
+                {
+                  "name": "INPUT",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--request-json",
+              "recursive": false,
+              "hidden": true,
+              "description": "Request body as JSON.",
+              "arguments": [
+                {
+                  "name": "REQUEST_JSON",
+                  "required": true,
+                  "arity": {
+                    "minimum": 1,
+                    "maximum": 1
+                  },
+                  "type": "String"
+                }
+              ]
+            },
+            {
+              "name": "--request-file",
+              "recursive": false,
+              "hidden": true,
+              "description": "Path to a JSON request file, or '-' for stdin.",
+              "arguments": [
+                {
+                  "name": "REQUEST_FILE",
                   "required": true,
                   "arity": {
                     "minimum": 1,

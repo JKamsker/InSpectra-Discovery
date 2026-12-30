@@ -2,8 +2,8 @@
   "opencli": "0.1-draft",
   "info": {
     "title": "JsonDiff CLI",
-    "version": "0.11.1",
-    "description": "Structural diff of two JSON files for scripts and CI: difference stats, a unified diff of the pretty-printed files, one line per change, JSON, or an RFC 6902 JSON Patch, and applies JSON Patches to files. Match rules pair array elements by key and ignore members."
+    "version": "0.13.0",
+    "description": "Structural diff of two JSON files for scripts and CI: difference stats, a unified diff of the pretty-printed files, one line per change, JSON, or an RFC 6902 JSON Patch or RFC 7396 JSON Merge Patch, and applies both to files. Match rules pair array elements by key and ignore members."
   },
   "x-inspectra": {
     "artifactSource": "startup-hook",
@@ -16,7 +16,7 @@
     },
     "cliFramework": "System.CommandLine",
     "cliParsedTitle": "jsondiff-cli",
-    "cliParsedDescription": "Compare two JSON files structurally, and write and apply RFC 6902 JSON Patches. Exit code of stats, diff and patch: 0 identical, 1 different, 2 error; of apply: 0 applied, 1 does not apply, 2 error."
+    "cliParsedDescription": "Compare two JSON files structurally, and write and apply RFC 6902 JSON Patches and RFC 7396 JSON Merge Patches. Exit code of stats, diff and patch: 0 identical, 1 different, 2 error; of apply: 0 applied, 1 does not apply, 2 error."
   },
   "options": [
     {
@@ -322,8 +322,25 @@
     },
     {
       "name": "patch",
-      "description": "Write an RFC 6902 JSON Patch that turns the left file into the right one. Of the match rules, only ArrayKeys apply, to keep the patch small; ignore rules do not, and numbers compare by their text.",
+      "description": "Write an RFC 6902 JSON Patch, or with --merge an RFC 7396 JSON Merge Patch, that turns the left file into the right one. Of the match rules, only ArrayKeys apply, to keep the JSON Patch small; ignore rules do not, and numbers compare by their text.",
       "options": [
+        {
+          "name": "--merge",
+          "recursive": false,
+          "hidden": false,
+          "description": "Write an RFC 7396 JSON Merge Patch, which replaces a changed array as a whole and uses no match rules. An error if it would have to set a member to null, which it cannot. [default: False]",
+          "arguments": [
+            {
+              "name": "MERGE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
         {
           "name": "--test",
           "recursive": false,
@@ -345,7 +362,7 @@
           "name": "--output",
           "recursive": false,
           "hidden": false,
-          "description": "Write the patch to this file instead of standard output, unless there is an error: UTF-8, non-ASCII unescaped, \\n line endings. Identical files write [].",
+          "description": "Write the patch to this file instead of standard output, unless there is an error: UTF-8, non-ASCII unescaped, \\n line endings. Identical files write a patch that changes nothing, [] or with --merge {}.",
           "aliases": [
             "-o"
           ],
@@ -424,8 +441,25 @@
     },
     {
       "name": "apply",
-      "description": "Apply an RFC 6902 JSON Patch to a JSON file, all or nothing, and write the result. Exit code: 0 applied, 1 does not apply (a failed test, a missing path), 2 error (a malformed patch included).",
+      "description": "Apply an RFC 6902 JSON Patch, or with --merge an RFC 7396 JSON Merge Patch, to a JSON file, all or nothing, and write the result. Exit code: 0 applied, 1 does not apply (a failed test, a missing path), 2 error (a malformed patch included).",
       "options": [
+        {
+          "name": "--merge",
+          "recursive": false,
+          "hidden": false,
+          "description": "The patch is an RFC 7396 JSON Merge Patch: objects merge, null removes a member, any other value replaces. It always applies, so exit code 1 does not occur. [default: False]",
+          "arguments": [
+            {
+              "name": "MERGE",
+              "required": false,
+              "arity": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "type": "Boolean"
+            }
+          ]
+        },
         {
           "name": "--output",
           "recursive": false,
@@ -477,7 +511,7 @@
         },
         {
           "name": "PATCH",
-          "description": "The RFC 6902 JSON Patch file; - to read it from standard input.",
+          "description": "The patch file, an RFC 6902 JSON Patch unless --merge is given; - to read it from standard input.",
           "required": true,
           "arity": {
             "minimum": 1,
